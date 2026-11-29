@@ -66,6 +66,8 @@ import com.lumenlab.app.camera.AppSettings
 import com.lumenlab.app.camera.CaptureStore
 import com.lumenlab.app.camera.ControlLimits
 import com.lumenlab.app.camera.CrashLog
+import com.lumenlab.app.camera.QueueResult
+import com.lumenlab.app.camera.ProcessQueue
 import com.lumenlab.app.camera.DoubleExposure
 import com.lumenlab.app.camera.ManualSettings
 import com.lumenlab.app.camera.PreviewController
@@ -188,6 +190,10 @@ private fun HdrContent(
 
     fun start() {
         val cfg = config ?: return
+        if (!ProcessQueue.hasRoom()) {
+            message = "The queue is full. Wait for a shot to finish."
+            return
+        }
         scope.launch {
             phase = HdrPhase.Capturing
             taken = 0
@@ -222,94 +228,96 @@ private fun HdrContent(
                 return@launch
             }
 
-            phase = HdrPhase.Merging
-            progress = 0f
-            progressLabel = "Lining up photos"
-            val saved = try {
-                withContext(Dispatchers.Default) {
-                    val refIndex = jpegs.size / 2
-                    val refBmp = DoubleExposure.decodeUpright(jpegs[refIndex], cfg.sensorOrientation, 2000)
-                        ?: return@withContext null
-                    val w = refBmp.width
-                    val h = refBmp.height
-                    val refPx = IntArray(w * h)
-                    refBmp.getPixels(refPx, 0, w, 0, 0, w, h)
-                    refBmp.recycle()
-                    val refLuma = HdrFuser.normalise(SuperRes.luma(refPx))
-                    val fuser = HdrFuser(w, h)
-                    // Pass 1: find how each photo moved and how good each pixel is. Only the JPEG bytes stay in memory.
-                    val shifts = arrayOfNulls<SuperRes.Shift>(jpegs.size)
-                    val indices = IntArray(jpegs.size) { -1 }
-                    for (i in jpegs.indices) {
-                        var px: IntArray? = null
-                        var shift = SuperRes.Shift(0f, 0f, 0f)
-                        if (i == refIndex) {
-                            px = refPx
-                        } else {
-                            val bmp = DoubleExposure.decodeUpright(jpegs[i], cfg.sensorOrientation, 2000)
-                            if (bmp != null && bmp.width == w && bmp.height == h) {
+            val queued = ProcessQueue.enqueue(context, "HDR") { p ->
+                val saved = try {
+                    withContext(ProcessQueue.dispatcher) {
+                        val refIndex = jpegs.size / 2
+                        val refBmp = DoubleExposure.decodeUpright(jpegs[refIndex], cfg.sensorOrientation, 2000)
+                            ?: return@withContext null
+                        val w = refBmp.width
+                        val h = refBmp.height
+                        val refPx = IntArray(w * h)
+                        refBmp.getPixels(refPx, 0, w, 0, 0, w, h)
+                        refBmp.recycle()
+                        val refLuma = HdrFuser.normalise(SuperRes.luma(refPx))
+                        val fuser = HdrFuser(w, h)
+                        // Pass 1: find how each photo moved and how good each pixel is. Only the JPEG bytes stay in memory.
+                        val shifts = arrayOfNulls<SuperRes.Shift>(jpegs.size)
+                        val indices = IntArray(jpegs.size) { -1 }
+                        for (i in jpegs.indices) {
+                            var px: IntArray? = null
+                            var shift = SuperRes.Shift(0f, 0f, 0f)
+                            if (i == refIndex) {
+                                px = refPx
+                            } else {
+                                val bmp = DoubleExposure.decodeUpright(jpegs[i], cfg.sensorOrientation, 2000)
+                                if (bmp != null && bmp.width == w && bmp.height == h) {
+                                    val p = IntArray(w * h)
+                                    bmp.getPixels(p, 0, w, 0, 0, w, h)
+                                    shift = SuperRes.estimateShift(refLuma, HdrFuser.normalise(SuperRes.luma(p)), w, h)
+                                    // The photos differ in brightness, so only the movement is checked.
+                                    if (SuperRes.usable(shift, w, maxError = 60f)) {
+                                        px = FocusStack.warp(p, w, h, shift.dx, shift.dy)
+                                    }
+                                }
+                                bmp?.recycle()
+                            }
+                            if (px != null) {
+                                shifts[i] = shift
+                                indices[i] = fuser.addWeights(px)
+                            }
+                            p.label = "Judging photo ${i + 1} of ${jpegs.size}"
+                            p.progress = 0.4f * (i + 1) / jpegs.size
+                        }
+                        val used = indices.count { it >= 0 }
+                        if (used < 2) return@withContext null
+                        // Pass 2: blend.
+                        for (i in jpegs.indices) {
+                            if (indices[i] < 0) continue
+                            val px: IntArray = if (i == refIndex) refPx else {
+                                val bmp = DoubleExposure.decodeUpright(jpegs[i], cfg.sensorOrientation, 2000) ?: continue
                                 val p = IntArray(w * h)
                                 bmp.getPixels(p, 0, w, 0, 0, w, h)
-                                shift = SuperRes.estimateShift(refLuma, HdrFuser.normalise(SuperRes.luma(p)), w, h)
-                                // The photos differ in brightness, so only the movement is checked.
-                                if (SuperRes.usable(shift, w, maxError = 60f)) {
-                                    px = FocusStack.warp(p, w, h, shift.dx, shift.dy)
-                                }
+                                bmp.recycle()
+                                val sh = shifts[i]!!
+                                FocusStack.warp(p, w, h, sh.dx, sh.dy)
                             }
-                            bmp?.recycle()
+                            fuser.accumulate(indices[i], px)
+                            p.label = "Blending photo ${i + 1} of ${jpegs.size}"
+                            p.progress = 0.4f + 0.55f * (i + 1) / jpegs.size
                         }
-                        if (px != null) {
-                            shifts[i] = shift
-                            indices[i] = fuser.addWeights(px)
-                        }
-                        progressLabel = "Judging photo ${i + 1} of ${jpegs.size}"
-                        progress = 0.4f * (i + 1) / jpegs.size
+                        val merged = fuser.result()
+                        p.label = "Saving"
+                        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                        bitmap.setPixels(merged, 0, w, 0, 0, w, h)
+                        val jpeg = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 93, it) }.toByteArray()
+                        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+                        val location = CaptureStore.saveStacked(context, jpeg, "LUMEN_HDR_$stamp.jpg", "Lumenlab/HDR")
+                        val preview = Bitmap.createScaledBitmap(bitmap, 720, (720f * bitmap.height / bitmap.width).roundToInt(), true)
+                        bitmap.recycle()
+                        val skippedText = if (used < jpegs.size) " · ${jpegs.size - used} skipped" else ""
+                        Triple(location, preview, "$used photos blended$skippedText · $w × $h")
                     }
-                    val used = indices.count { it >= 0 }
-                    if (used < 2) return@withContext null
-                    // Pass 2: blend.
-                    for (i in jpegs.indices) {
-                        if (indices[i] < 0) continue
-                        val px: IntArray = if (i == refIndex) refPx else {
-                            val bmp = DoubleExposure.decodeUpright(jpegs[i], cfg.sensorOrientation, 2000) ?: continue
-                            val p = IntArray(w * h)
-                            bmp.getPixels(p, 0, w, 0, 0, w, h)
-                            bmp.recycle()
-                            val sh = shifts[i]!!
-                            FocusStack.warp(p, w, h, sh.dx, sh.dy)
-                        }
-                        fuser.accumulate(indices[i], px)
-                        progressLabel = "Blending photo ${i + 1} of ${jpegs.size}"
-                        progress = 0.4f + 0.55f * (i + 1) / jpegs.size
-                    }
-                    val merged = fuser.result()
-                    progressLabel = "Saving"
-                    val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-                    bitmap.setPixels(merged, 0, w, 0, 0, w, h)
-                    val jpeg = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 93, it) }.toByteArray()
-                    val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-                    val location = CaptureStore.saveStacked(context, jpeg, "LUMEN_HDR_$stamp.jpg", "Lumenlab/HDR")
-                    val preview = Bitmap.createScaledBitmap(bitmap, 720, (720f * bitmap.height / bitmap.width).roundToInt(), true)
-                    bitmap.recycle()
-                    val skippedText = if (used < jpegs.size) " · ${jpegs.size - used} skipped" else ""
-                    Triple(location, preview, "$used photos blended$skippedText · $w × $h")
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    CrashLog.record(context, e)
+                    null
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                CrashLog.record(context, e)
-                null
+                jpegs.clear()
+                if (saved == null) {
+                    QueueResult(null, "The photos could not be blended. Put the phone on a support and try again.")
+                } else {
+                    QueueResult(saved.first?.location, if (saved.first != null) "Saved to the gallery ✓ · ${saved.third}." else "The picture could not be saved.")
+                }
             }
-            jpegs.clear()
-            if (saved == null) {
-                message = "The photos could not be blended. Put the phone on a support and try again."
+            if (queued < 0) {
+                message = "The queue is full. Wait for a shot to finish."
                 phase = HdrPhase.Ready
                 return@launch
             }
-            lastLocation = saved.first?.location
-            result = saved.second
-            message = if (saved.first != null) "Saved to the gallery ✓ · ${saved.third}." else "The picture could not be saved."
-            phase = HdrPhase.Done
+            message = "Added to the queue ✓ · you can shoot again"
+            phase = HdrPhase.Ready
         }
     }
 

@@ -66,6 +66,8 @@ import com.lumenlab.app.camera.AppSettings
 import com.lumenlab.app.camera.CaptureStore
 import com.lumenlab.app.camera.ControlLimits
 import com.lumenlab.app.camera.CrashLog
+import com.lumenlab.app.camera.QueueResult
+import com.lumenlab.app.camera.ProcessQueue
 import com.lumenlab.app.camera.DoubleExposure
 import com.lumenlab.app.camera.ManualSettings
 import com.lumenlab.app.camera.PreviewController
@@ -188,6 +190,10 @@ private fun NightContent(
 
     fun start() {
         val cfg = config ?: return
+        if (!ProcessQueue.hasRoom()) {
+            message = "The queue is full. Wait for a shot to finish."
+            return
+        }
         scope.launch {
             phase = NightPhase.Capturing
             taken = 0
@@ -224,86 +230,88 @@ private fun NightContent(
                 return@launch
             }
 
-            phase = NightPhase.Merging
-            progress = 0f
-            progressLabel = "Checking sharpness"
-            val saved = try {
-                withContext(Dispatchers.Default) {
-                    // Step 1: score each photo at low size so the sharpest becomes the reference.
-                    val scores = ArrayList<Double>()
-                    for (i in jpegs.indices) {
-                        val small = DoubleExposure.decodeUpright(jpegs[i], cfg.sensorOrientation, 900)
-                        if (small == null) { scores.add(0.0); continue }
-                        val px = IntArray(small.width * small.height)
-                        small.getPixels(px, 0, small.width, 0, 0, small.width, small.height)
-                        scores.add(SuperRes.sharpness(SuperRes.luma(px), small.width, small.height))
-                        small.recycle()
-                        progress = 0.15f * (i + 1) / jpegs.size
-                    }
-                    val keep = NightMerge.keep(scores)
-                    val refIndex = NightMerge.reference(scores)
-                    val refBmp = DoubleExposure.decodeUpright(jpegs[refIndex], cfg.sensorOrientation, 2000)
-                        ?: return@withContext null
-                    val w = refBmp.width
-                    val h = refBmp.height
-                    val refPx = IntArray(w * h)
-                    refBmp.getPixels(refPx, 0, w, 0, 0, w, h)
-                    refBmp.recycle()
-                    val refLuma = SuperRes.luma(refPx)
-                    val acc = NightMerge.Accumulator(w, h)
-                    acc.setReference(refPx)
-                    var skipped = 0
-                    for (i in jpegs.indices) {
-                        if (i != refIndex) {
-                            var ok = false
-                            if (keep[i]) {
-                                val bmp = DoubleExposure.decodeUpright(jpegs[i], cfg.sensorOrientation, 2000)
-                                if (bmp != null && bmp.width == w && bmp.height == h) {
-                                    val px = IntArray(w * h)
-                                    bmp.getPixels(px, 0, w, 0, 0, w, h)
-                                    val shift = SuperRes.estimateShift(refLuma, SuperRes.luma(px), w, h)
-                                    // Night photos are noisy, so the error limit is looser than for daylight.
-                                    if (SuperRes.usable(shift, w, maxError = 45f)) {
-                                        acc.add(FocusStack.warp(px, w, h, shift.dx, shift.dy))
-                                        ok = true
-                                    }
-                                }
-                                bmp?.recycle()
-                            }
-                            if (!ok) skipped++
+            val queued = ProcessQueue.enqueue(context, "Night handheld") { p ->
+                val saved = try {
+                    withContext(ProcessQueue.dispatcher) {
+                        // Step 1: score each photo at low size so the sharpest becomes the reference.
+                        val scores = ArrayList<Double>()
+                        for (i in jpegs.indices) {
+                            val small = DoubleExposure.decodeUpright(jpegs[i], cfg.sensorOrientation, 900)
+                            if (small == null) { scores.add(0.0); continue }
+                            val px = IntArray(small.width * small.height)
+                            small.getPixels(px, 0, small.width, 0, 0, small.width, small.height)
+                            scores.add(SuperRes.sharpness(SuperRes.luma(px), small.width, small.height))
+                            small.recycle()
+                            p.progress = 0.15f * (i + 1) / jpegs.size
                         }
-                        progressLabel = "Merging photo ${i + 1} of ${jpegs.size}"
-                        progress = 0.15f + 0.8f * (i + 1) / jpegs.size
+                        val keep = NightMerge.keep(scores)
+                        val refIndex = NightMerge.reference(scores)
+                        val refBmp = DoubleExposure.decodeUpright(jpegs[refIndex], cfg.sensorOrientation, 2000)
+                            ?: return@withContext null
+                        val w = refBmp.width
+                        val h = refBmp.height
+                        val refPx = IntArray(w * h)
+                        refBmp.getPixels(refPx, 0, w, 0, 0, w, h)
+                        refBmp.recycle()
+                        val refLuma = SuperRes.luma(refPx)
+                        val acc = NightMerge.Accumulator(w, h)
+                        acc.setReference(refPx)
+                        var skipped = 0
+                        for (i in jpegs.indices) {
+                            if (i != refIndex) {
+                                var ok = false
+                                if (keep[i]) {
+                                    val bmp = DoubleExposure.decodeUpright(jpegs[i], cfg.sensorOrientation, 2000)
+                                    if (bmp != null && bmp.width == w && bmp.height == h) {
+                                        val px = IntArray(w * h)
+                                        bmp.getPixels(px, 0, w, 0, 0, w, h)
+                                        val shift = SuperRes.estimateShift(refLuma, SuperRes.luma(px), w, h)
+                                        // Night photos are noisy, so the error limit is looser than for daylight.
+                                        if (SuperRes.usable(shift, w, maxError = 45f)) {
+                                            acc.add(FocusStack.warp(px, w, h, shift.dx, shift.dy))
+                                            ok = true
+                                        }
+                                    }
+                                    bmp?.recycle()
+                                }
+                                if (!ok) skipped++
+                            }
+                            p.label = "Merging photo ${i + 1} of ${jpegs.size}"
+                            p.progress = 0.15f + 0.8f * (i + 1) / jpegs.size
+                        }
+                        if (acc.count < 3) return@withContext null
+                        val merged = acc.result(plan.gain)
+                        p.label = "Saving"
+                        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                        bitmap.setPixels(merged, 0, w, 0, 0, w, h)
+                        val jpeg = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 93, it) }.toByteArray()
+                        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+                        val location = CaptureStore.saveStacked(context, jpeg, "LUMEN_NIGHT_$stamp.jpg", "Lumenlab/NIGHT")
+                        val preview = Bitmap.createScaledBitmap(bitmap, 720, (720f * bitmap.height / bitmap.width).roundToInt(), true)
+                        bitmap.recycle()
+                        val skippedText = if (skipped > 0) " · $skipped skipped" else ""
+                        Triple(location, preview, "${acc.count} photos merged$skippedText · $w × $h")
                     }
-                    if (acc.count < 3) return@withContext null
-                    val merged = acc.result(plan.gain)
-                    progressLabel = "Saving"
-                    val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-                    bitmap.setPixels(merged, 0, w, 0, 0, w, h)
-                    val jpeg = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 93, it) }.toByteArray()
-                    val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-                    val location = CaptureStore.saveStacked(context, jpeg, "LUMEN_NIGHT_$stamp.jpg", "Lumenlab/NIGHT")
-                    val preview = Bitmap.createScaledBitmap(bitmap, 720, (720f * bitmap.height / bitmap.width).roundToInt(), true)
-                    bitmap.recycle()
-                    val skippedText = if (skipped > 0) " · $skipped skipped" else ""
-                    Triple(location, preview, "${acc.count} photos merged$skippedText · $w × $h")
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    CrashLog.record(context, e)
+                    null
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                CrashLog.record(context, e)
-                null
+                jpegs.clear()
+                if (saved == null) {
+                    QueueResult(null, "The photos could not be merged. Hold the phone steadier and try again.")
+                } else {
+                    QueueResult(saved.first?.location, if (saved.first != null) "Saved to the gallery ✓ · ${saved.third}." else "The picture could not be saved.")
+                }
             }
-            jpegs.clear()
-            if (saved == null) {
-                message = "The photos could not be merged. Hold the phone steadier and try again."
+            if (queued < 0) {
+                message = "The queue is full. Wait for a shot to finish."
                 phase = NightPhase.Ready
                 return@launch
             }
-            lastLocation = saved.first?.location
-            result = saved.second
-            message = if (saved.first != null) "Saved to the gallery ✓ · ${saved.third}." else "The picture could not be saved."
-            phase = NightPhase.Done
+            message = "Added to the queue ✓ · you can shoot again"
+            phase = NightPhase.Ready
         }
     }
 

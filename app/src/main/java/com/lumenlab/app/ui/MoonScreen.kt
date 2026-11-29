@@ -66,6 +66,8 @@ import com.lumenlab.app.camera.AppSettings
 import com.lumenlab.app.camera.CaptureStore
 import com.lumenlab.app.camera.ControlLimits
 import com.lumenlab.app.camera.CrashLog
+import com.lumenlab.app.camera.QueueResult
+import com.lumenlab.app.camera.ProcessQueue
 import com.lumenlab.app.camera.DoubleExposure
 import com.lumenlab.app.camera.ManualSettings
 import com.lumenlab.app.camera.PreviewController
@@ -190,6 +192,10 @@ private fun MoonContent(
 
     fun start() {
         val cfg = config ?: return
+        if (!ProcessQueue.hasRoom()) {
+            message = "The queue is full. Wait for a shot to finish."
+            return
+        }
         scope.launch {
             phase = MoonPhase.Capturing
             taken = 0
@@ -224,73 +230,75 @@ private fun MoonContent(
                 return@launch
             }
 
-            phase = MoonPhase.Merging
-            progress = 0f
-            progressLabel = "Finding the Moon"
-            val saved = try {
-                withContext(Dispatchers.Default) {
-                    // Each photo is cropped around the Moon, so the stored pictures stay small.
-                    val crops = ArrayList<IntArray>()
-                    val scores = ArrayList<Double>()
-                    var side = 0
-                    var missed = 0
-                    for (i in jpegs.indices) {
-                        val bmp = DoubleExposure.decodeUpright(jpegs[i], cfg.sensorOrientation, 4000)
-                        if (bmp == null) { missed++; continue }
-                        val w = bmp.width
-                        val h = bmp.height
-                        val px = IntArray(w * h)
-                        bmp.getPixels(px, 0, w, 0, 0, w, h)
-                        bmp.recycle()
-                        val luma = SuperRes.luma(px)
-                        val found = MoonModel.find(luma, w, h)
-                        if (found == null) { missed++; continue }
-                        if (side == 0) side = MoonModel.cropSide(found, w, h)
-                        val win = MoonModel.window(found.cx, found.cy, side, w, h)
-                        val crop = IntArray(side * side)
-                        for (y in 0 until side) System.arraycopy(px, (win.y0 + y) * w + win.x0, crop, y * side, side)
-                        // Move the Moon to the middle of the crop, to a fraction of a pixel.
-                        val centred = FocusStack.warp(crop, side, side, win.dx, win.dy)
-                        scores.add(SuperRes.sharpness(SuperRes.luma(centred), side, side))
-                        crops.add(centred)
-                        progressLabel = "Finding the Moon · photo ${i + 1} of ${jpegs.size}"
-                        progress = 0.7f * (i + 1) / jpegs.size
+            val queued = ProcessQueue.enqueue(context, "Moon") { p ->
+                val saved = try {
+                    withContext(ProcessQueue.dispatcher) {
+                        // Each photo is cropped around the Moon, so the stored pictures stay small.
+                        val crops = ArrayList<IntArray>()
+                        val scores = ArrayList<Double>()
+                        var side = 0
+                        var missed = 0
+                        for (i in jpegs.indices) {
+                            val bmp = DoubleExposure.decodeUpright(jpegs[i], cfg.sensorOrientation, 4000)
+                            if (bmp == null) { missed++; continue }
+                            val w = bmp.width
+                            val h = bmp.height
+                            val px = IntArray(w * h)
+                            bmp.getPixels(px, 0, w, 0, 0, w, h)
+                            bmp.recycle()
+                            val luma = SuperRes.luma(px)
+                            val found = MoonModel.find(luma, w, h)
+                            if (found == null) { missed++; continue }
+                            if (side == 0) side = MoonModel.cropSide(found, w, h)
+                            val win = MoonModel.window(found.cx, found.cy, side, w, h)
+                            val crop = IntArray(side * side)
+                            for (y in 0 until side) System.arraycopy(px, (win.y0 + y) * w + win.x0, crop, y * side, side)
+                            // Move the Moon to the middle of the crop, to a fraction of a pixel.
+                            val centred = FocusStack.warp(crop, side, side, win.dx, win.dy)
+                            scores.add(SuperRes.sharpness(SuperRes.luma(centred), side, side))
+                            crops.add(centred)
+                            p.label = "Finding the Moon · photo ${i + 1} of ${jpegs.size}"
+                            p.progress = 0.7f * (i + 1) / jpegs.size
+                        }
+                        if (crops.size < 3 || side == 0) return@withContext null
+                        val keep = MoonModel.luckyFrames(scores)
+                        val acc = NightMerge.Accumulator(side, side, 40f)
+                        acc.setReference(crops[keep[0]])
+                        for (k in 1 until keep.size) acc.add(crops[keep[k]])
+                        p.label = "Finishing"
+                        p.progress = 0.9f
+                        val merged = acc.result()
+                        MoonModel.finish(merged, side, side, 0.8f)
+                        val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+                        bitmap.setPixels(merged, 0, side, 0, 0, side, side)
+                        val jpeg = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it) }.toByteArray()
+                        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+                        val location = CaptureStore.saveStacked(context, jpeg, "LUMEN_MOON_$stamp.jpg", "Lumenlab/MOON")
+                        val preview = Bitmap.createScaledBitmap(bitmap, 720, 720, true)
+                        bitmap.recycle()
+                        val missedText = if (missed > 0) " · Moon not found in $missed" else ""
+                        Triple(location, preview, "best ${keep.size} of ${crops.size} photos$missedText · $side × $side")
                     }
-                    if (crops.size < 3 || side == 0) return@withContext null
-                    val keep = MoonModel.luckyFrames(scores)
-                    val acc = NightMerge.Accumulator(side, side, 40f)
-                    acc.setReference(crops[keep[0]])
-                    for (k in 1 until keep.size) acc.add(crops[keep[k]])
-                    progressLabel = "Finishing"
-                    progress = 0.9f
-                    val merged = acc.result()
-                    MoonModel.finish(merged, side, side, 0.8f)
-                    val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
-                    bitmap.setPixels(merged, 0, side, 0, 0, side, side)
-                    val jpeg = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it) }.toByteArray()
-                    val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-                    val location = CaptureStore.saveStacked(context, jpeg, "LUMEN_MOON_$stamp.jpg", "Lumenlab/MOON")
-                    val preview = Bitmap.createScaledBitmap(bitmap, 720, 720, true)
-                    bitmap.recycle()
-                    val missedText = if (missed > 0) " · Moon not found in $missed" else ""
-                    Triple(location, preview, "best ${keep.size} of ${crops.size} photos$missedText · $side × $side")
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    CrashLog.record(context, e)
+                    null
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                CrashLog.record(context, e)
-                null
+                jpegs.clear()
+                if (saved == null) {
+                    QueueResult(null, "The photos could not be merged. Make sure the Moon is in view and try again.")
+                } else {
+                    QueueResult(saved.first?.location, if (saved.first != null) "Saved to the gallery ✓ · ${saved.third}." else "The picture could not be saved.")
+                }
             }
-            jpegs.clear()
-            if (saved == null) {
-                message = "The photos could not be merged. Make sure the Moon is in view and try again."
+            if (queued < 0) {
+                message = "The queue is full. Wait for a shot to finish."
                 phase = MoonPhase.Ready
                 return@launch
             }
-            lastLocation = saved.first?.location
-            result = saved.second
-            message = if (saved.first != null) "Saved to the gallery ✓ · ${saved.third}." else "The picture could not be saved."
-            phase = MoonPhase.Done
+            message = "Added to the queue ✓ · you can shoot again"
+            phase = MoonPhase.Ready
         }
     }
 

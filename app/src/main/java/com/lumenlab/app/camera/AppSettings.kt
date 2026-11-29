@@ -51,6 +51,7 @@ data class AppSettings(
     val trailMinutes: Int = 30,
     val tempProtection: Boolean = true,
     val tempPreset: TempPreset = TempPreset.Normal,
+    val queueSpeed: QueueSpeed = QueueSpeed.Balanced,
 ) {
     /** What happens to original frames after a verified stack. */
     val originals: OriginalsPolicy
@@ -90,6 +91,7 @@ object SettingsStore {
             trailMinutes = p.getInt("trail_minutes", d.trailMinutes),
             tempProtection = p.getBoolean("temp_protection", d.tempProtection),
             tempPreset = p.enum("temp_preset", d.tempPreset),
+            queueSpeed = p.enum("queue_speed", d.queueSpeed),
         )
     }
 
@@ -113,6 +115,7 @@ object SettingsStore {
             .putInt("trail_minutes", s.trailMinutes)
             .putBoolean("temp_protection", s.tempProtection)
             .putString("temp_preset", s.tempPreset.name)
+            .putString("queue_speed", s.queueSpeed.name)
             .apply()
     }
 }

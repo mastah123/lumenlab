@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-11-29
+
+### Added
+- Queue: after the photos of FOCUS, HDR, NIGHT, MOON, SUPER or a time-lapse are taken, merging, saving and video encoding go into a background queue and the preview stays on, so the next shot can start. Before, the screen sat on "Merging" and the shutter was off.
+- Queue screen (MORE, first tile, with the number waiting): speed, every shot with progress, Cancel, Open and Clear finished.
+- Notification with a progress bar while the queue works, a foreground service so a shot is not lost if you leave the app, and a "Queue finished" notification when "Tell me when a session finishes" is on.
+- Queue speed setting (Queue screen and Settings): Fast, Balanced (default), Battery saver.
+- Up to 3 shots can wait at once, because each holds its photos in memory. The shutter message says so when the queue is full.
+- Pure logic with tests: QueuePolicy (when to wait, priority, notification text).
+
+### Changed
+- Time-lapse frames are kept in a folder per run, so a new time-lapse can be shot while the last video is still encoding.
+
+### Known limits
+- PAINT, METEOR, MILKY, FLAT, RAW and ASTRO still finish their own processing on screen. MILKY needs your horizon, RAW takes the camera for the whole burst, and the others finish while shooting.
+- The queue is kept in memory: if the system kills the app, waiting shots are lost.
+- Videos and queued pictures are opened from the Queue screen, not the in-app Gallery. Not tried on a phone: the service, notification and pausing need a real device.
+
 ## [0.41.0] - 2026-11-29
 
 ### Changed

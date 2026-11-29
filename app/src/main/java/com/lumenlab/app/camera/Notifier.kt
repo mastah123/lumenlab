@@ -17,6 +17,13 @@ import com.lumenlab.app.MainActivity
 object AppState {
     @Volatile
     var foreground = false
+
+    /** How many photos are being taken right now, and when the last one ended. The queue uses these to stay out of the way. */
+    @Volatile
+    var capturing = 0
+
+    @Volatile
+    var lastCaptureEndMs = 0L
 }
 
 /** The "session finished" notification. */

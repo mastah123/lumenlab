@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +45,8 @@ import com.lumenlab.app.ui.NightTheme
 import com.lumenlab.app.ui.PanoramaScreen
 import com.lumenlab.app.ui.SuperResScreen
 import com.lumenlab.app.ui.PlannerScreen
+import com.lumenlab.app.ui.QueueScreen
+import com.lumenlab.app.camera.ProcessQueue
 import com.lumenlab.app.ui.ProbeScreen
 import com.lumenlab.app.ui.RawScreen
 import com.lumenlab.app.ui.SettingsScreen
@@ -51,7 +54,7 @@ import com.lumenlab.app.ui.SkyScreen
 import com.lumenlab.app.ui.StackScreen
 import com.lumenlab.app.ui.TesterScreen
 
-private enum class Screen { Camera, Gallery, Stack, Tester, Planner, Sky, Settings, Probe, Raw, LiveTest }
+private enum class Screen { Camera, Gallery, Stack, Tester, Planner, Sky, Settings, Probe, Raw, LiveTest, Queue }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -90,6 +93,12 @@ private fun LumenlabApp() {
         settings = it
         SettingsStore.save(context, it)
     }
+    // The queue reads these when it works in the background.
+    SideEffect {
+        ProcessQueue.speed = settings.queueSpeed
+        ProcessQueue.notifyDone = settings.notifyDone
+        ProcessQueue.tempPreset = settings.tempPreset
+    }
     // The app opens on the camera, in NORMAL. The tabs switch modes without leaving the screen.
     var screen by rememberSaveable { mutableStateOf(Screen.Camera) }
     var mode by rememberSaveable { mutableStateOf(Mode.Normal) }
@@ -116,6 +125,7 @@ private fun LumenlabApp() {
                         onOpenPlanner = { screen = Screen.Planner },
                         onOpenSky = { screen = Screen.Sky },
                         onOpenSettings = { screen = Screen.Settings },
+                        onOpenQueue = { screen = Screen.Queue },
                         onMode = { mode = it },
                         tabs = tabs,
                     )
@@ -216,6 +226,7 @@ private fun LumenlabApp() {
                 onBack = { screen = Screen.Camera },
             )
             Screen.Sky -> SkyScreen(onBack = { screen = Screen.Camera })
+            Screen.Queue -> QueueScreen(settings = settings, onSettings = updateSettings, onBack = { screen = Screen.Camera })
             Screen.Tester -> TesterScreen(cameras = cameras, profile = profile, onBack = { screen = Screen.Camera })
             Screen.Settings -> SettingsScreen(
                 settings = settings,

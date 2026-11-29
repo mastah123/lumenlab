@@ -222,6 +222,16 @@ class PreviewController(
 
     /** Takes one photo with the given settings. Returns null if it failed. Minimal mode reduces processing. */
     suspend fun capture(settings: ManualSettings, sensorOrientation: Int, minimal: Boolean = false): CaptureOutcome? {
+        synchronized(AppState) { AppState.capturing++ }
+        try {
+            return captureInner(settings, sensorOrientation, minimal)
+        } finally {
+            synchronized(AppState) { AppState.capturing-- }
+            AppState.lastCaptureEndMs = android.os.SystemClock.elapsedRealtime()
+        }
+    }
+
+    private suspend fun captureInner(settings: ManualSettings, sensorOrientation: Int, minimal: Boolean): CaptureOutcome? {
         val dev = device ?: return null
         val sess = session ?: return null
         val reader = jpegReader ?: return null

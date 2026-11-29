@@ -59,6 +59,7 @@ import com.lumenlab.app.camera.Thermal
 import com.lumenlab.app.camera.appBuild
 import com.lumenlab.app.camera.describe
 import com.lumenlab.app.camera.Notifier
+import com.lumenlab.app.camera.QueueSpeed
 import com.lumenlab.app.camera.formatExposure
 import com.lumenlab.app.camera.toJson
 
@@ -151,6 +152,21 @@ fun SettingsScreen(
                     } else {
                         onSettings(settings.copy(notifyDone = on))
                     }
+                }
+            }
+
+            SectionTitle("Queue speed", Icons.Filled.DeviceThermostat)
+            SettingsCard {
+                Text(
+                    "How hard the phone works on finished shots in the background",
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                )
+                QueueSpeed.values().forEach { speed ->
+                    OptionRow(
+                        selected = settings.queueSpeed == speed,
+                        title = speed.label,
+                        detail = speed.detail,
+                    ) { onSettings(settings.copy(queueSpeed = speed)) }
                 }
             }
 

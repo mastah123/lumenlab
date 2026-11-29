@@ -16,6 +16,7 @@ Runs on the JVM, no phone needed. CI runs it before building the APKs.
 | `FlatFieldTest` | Vignetting flattened, dust shadow removed, no colour shift, gain limits, wrong size ignored, exposure check |
 | `TimelapseTest` | Frame and clip maths, video size in multiples of 16, bitrate limits, flicker gains, YUV colours, plane strides |
 | `RawStackTest` | Average, outlier rejection from four frames, values above 32767, row stride, noise falls with frames, byte order, orientation, memory check |
+| `QueuePolicyTest` | When work waits for each speed, thread priority, queue room, notification wording |
 | `StreakDetectorTest` | Long streak and its direction, stars and ground ignored, static lines ignored, short streaks ignored, two streaks, growing a mask |
 | `MilkyTest` | Azimuth, Milky Way core windows, compass, horizon blend, sky tone, horizon guess, shrinking |
 | `SkyInfoTest` | Sunrise and sunset, new and full moon times, phase names, moonrise drift, dark and moonless time, advice text |
@@ -67,6 +68,9 @@ Not covered by automated tests: Camera2 capture, stacking, panorama and double e
 - [ ] MORE shows a grid of icons; each mode opens, shows as an extra yellow tab, and the tabs return to PHOTO, ASTRO, TRAILS, NIGHT and MORE
 - [ ] Every mode: the preview is the same size and place; details float top left, one per line; chips and sliders are over the bottom of the preview and nothing is hidden behind the tabs
 - [ ] Every mode with settings: tapping a chip opens its slider over the preview, the slider steps between the listed values, and the preview does not change size
+- [ ] NIGHT: after the photos are taken the preview stays on, the shutter works again, and a notification with a progress bar shows; the picture appears in Queue and the gallery
+- [ ] Queue screen: Cancel works on a waiting and a running shot; Open shows the result; the speeds Fast, Balanced and Battery saver change when work starts (Battery saver waits about 5 s after the last photo)
+- [ ] Leave the app while a shot is in the queue: it still finishes and "Queue finished" appears (with the setting on)
 - [ ] Mode tabs scroll sideways and the selected tab stays in view after switching mode
 - [ ] MORE: Stacking Studio, Camera Tester, Phone Check, tests shortcut
 - [ ] Settings: night mode (red), temperature protection, storage options

@@ -66,6 +66,8 @@ import com.lumenlab.app.camera.AppSettings
 import com.lumenlab.app.camera.CaptureStore
 import com.lumenlab.app.camera.ControlLimits
 import com.lumenlab.app.camera.CrashLog
+import com.lumenlab.app.camera.QueueResult
+import com.lumenlab.app.camera.ProcessQueue
 import com.lumenlab.app.camera.DoubleExposure
 import com.lumenlab.app.camera.ManualSettings
 import com.lumenlab.app.camera.PreviewController
@@ -193,6 +195,10 @@ private fun FocusContent(
 
     fun start() {
         val cfg = config ?: return
+        if (!ProcessQueue.hasRoom()) {
+            message = "The queue is full. Wait for a shot to finish."
+            return
+        }
         scope.launch {
             phase = FocusPhase.Capturing
             taken = 0
@@ -226,73 +232,75 @@ private fun FocusContent(
                 return@launch
             }
 
-            phase = FocusPhase.Merging
-            progress = 0f
-            progressLabel = "Lining up photos"
-            val saved = try {
-                withContext(Dispatchers.Default) {
-                    val refIndex = jpegs.size / 2
-                    val refBmp = DoubleExposure.decodeUpright(jpegs[refIndex], cfg.sensorOrientation, 2000)
-                        ?: return@withContext null
-                    val w = refBmp.width
-                    val h = refBmp.height
-                    val refPx = IntArray(w * h)
-                    refBmp.getPixels(refPx, 0, w, 0, 0, w, h)
-                    refBmp.recycle()
-                    val refLuma = SuperRes.luma(refPx)
-                    val acc = FocusStack.Accumulator(w, h)
-                    var skipped = 0
-                    for (i in jpegs.indices) {
-                        var aligned: IntArray? = null
-                        if (i == refIndex) {
-                            aligned = refPx
-                        } else {
-                            val bmp = DoubleExposure.decodeUpright(jpegs[i], cfg.sensorOrientation, 2000)
-                            if (bmp != null && bmp.width == w && bmp.height == h) {
-                                val px = IntArray(w * h)
-                                bmp.getPixels(px, 0, w, 0, 0, w, h)
-                                val shift = SuperRes.estimateShift(refLuma, SuperRes.luma(px), w, h)
-                                // Photos focused at other distances differ a lot, so only the movement is checked.
-                                if (SuperRes.usable(shift, w, maxError = 60f)) {
-                                    aligned = FocusStack.warp(px, w, h, shift.dx, shift.dy)
+            val queued = ProcessQueue.enqueue(context, "Focus stacking") { p ->
+                val saved = try {
+                    withContext(ProcessQueue.dispatcher) {
+                        val refIndex = jpegs.size / 2
+                        val refBmp = DoubleExposure.decodeUpright(jpegs[refIndex], cfg.sensorOrientation, 2000)
+                            ?: return@withContext null
+                        val w = refBmp.width
+                        val h = refBmp.height
+                        val refPx = IntArray(w * h)
+                        refBmp.getPixels(refPx, 0, w, 0, 0, w, h)
+                        refBmp.recycle()
+                        val refLuma = SuperRes.luma(refPx)
+                        val acc = FocusStack.Accumulator(w, h)
+                        var skipped = 0
+                        for (i in jpegs.indices) {
+                            var aligned: IntArray? = null
+                            if (i == refIndex) {
+                                aligned = refPx
+                            } else {
+                                val bmp = DoubleExposure.decodeUpright(jpegs[i], cfg.sensorOrientation, 2000)
+                                if (bmp != null && bmp.width == w && bmp.height == h) {
+                                    val px = IntArray(w * h)
+                                    bmp.getPixels(px, 0, w, 0, 0, w, h)
+                                    val shift = SuperRes.estimateShift(refLuma, SuperRes.luma(px), w, h)
+                                    // Photos focused at other distances differ a lot, so only the movement is checked.
+                                    if (SuperRes.usable(shift, w, maxError = 60f)) {
+                                        aligned = FocusStack.warp(px, w, h, shift.dx, shift.dy)
+                                    }
                                 }
+                                bmp?.recycle()
                             }
-                            bmp?.recycle()
+                            if (aligned != null) acc.add(aligned) else skipped++
+                            p.label = "Merging photo ${i + 1} of ${jpegs.size}"
+                            p.progress = 0.9f * (i + 1) / jpegs.size
                         }
-                        if (aligned != null) acc.add(aligned) else skipped++
-                        progressLabel = "Merging photo ${i + 1} of ${jpegs.size}"
-                        progress = 0.9f * (i + 1) / jpegs.size
+                        if (acc.count < 2) return@withContext null
+                        val merged = acc.result()
+                        p.label = "Saving"
+                        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                        bitmap.setPixels(merged, 0, w, 0, 0, w, h)
+                        val jpeg = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 93, it) }.toByteArray()
+                        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+                        val location = CaptureStore.saveStacked(context, jpeg, "LUMEN_FOCUS_$stamp.jpg", "Lumenlab/FOCUS")
+                        val preview = Bitmap.createScaledBitmap(bitmap, 720, (720f * bitmap.height / bitmap.width).roundToInt(), true)
+                        bitmap.recycle()
+                        val skippedText = if (skipped > 0) " · $skipped skipped" else ""
+                        Triple(location, preview, "${acc.count} photos merged$skippedText · $w × $h")
                     }
-                    if (acc.count < 2) return@withContext null
-                    val merged = acc.result()
-                    progressLabel = "Saving"
-                    val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-                    bitmap.setPixels(merged, 0, w, 0, 0, w, h)
-                    val jpeg = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 93, it) }.toByteArray()
-                    val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-                    val location = CaptureStore.saveStacked(context, jpeg, "LUMEN_FOCUS_$stamp.jpg", "Lumenlab/FOCUS")
-                    val preview = Bitmap.createScaledBitmap(bitmap, 720, (720f * bitmap.height / bitmap.width).roundToInt(), true)
-                    bitmap.recycle()
-                    val skippedText = if (skipped > 0) " · $skipped skipped" else ""
-                    Triple(location, preview, "${acc.count} photos merged$skippedText · $w × $h")
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    CrashLog.record(context, e)
+                    null
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                CrashLog.record(context, e)
-                null
+                jpegs.clear()
+                if (saved == null) {
+                    QueueResult(null, "The photos could not be merged. Put the phone on a support and try again.")
+                } else {
+                    val slow = if (exposureNs > 66_000_000L) " Low light made the exposure long, which can blur." else ""
+                                QueueResult(saved.first?.location, if (saved.first != null) "Saved to the gallery ✓ · ${saved.third}.$slow" else "The picture could not be saved.")
+                }
             }
-            jpegs.clear()
-            if (saved == null) {
-                message = "The photos could not be merged. Put the phone on a support and try again."
+            if (queued < 0) {
+                message = "The queue is full. Wait for a shot to finish."
                 phase = FocusPhase.Ready
                 return@launch
             }
-            lastLocation = saved.first?.location
-            result = saved.second
-            val slow = if (exposureNs > 66_000_000L) " Low light made the exposure long, which can blur." else ""
-            message = if (saved.first != null) "Saved to the gallery ✓ · ${saved.third}.$slow" else "The picture could not be saved."
-            phase = FocusPhase.Done
+            message = "Added to the queue ✓ · you can shoot again"
+            phase = FocusPhase.Ready
         }
     }
 

@@ -66,6 +66,8 @@ import com.lumenlab.app.camera.AppSettings
 import com.lumenlab.app.camera.CaptureStore
 import com.lumenlab.app.camera.ControlLimits
 import com.lumenlab.app.camera.CrashLog
+import com.lumenlab.app.camera.QueueResult
+import com.lumenlab.app.camera.ProcessQueue
 import com.lumenlab.app.camera.DoubleExposure
 import com.lumenlab.app.camera.ManualSettings
 import com.lumenlab.app.camera.PreviewController
@@ -178,6 +180,10 @@ private fun SuperContent(
 
     fun start() {
         val cfg = config ?: return
+        if (!ProcessQueue.hasRoom()) {
+            message = "The queue is full. Wait for a shot to finish."
+            return
+        }
         scope.launch {
             phase = SuperPhase.Capturing
             taken = 0
@@ -205,70 +211,72 @@ private fun SuperContent(
                 return@launch
             }
 
-            phase = SuperPhase.Merging
-            progress = 0f
-            progressLabel = "Reading photos"
-            val saved = try {
-                withContext(Dispatchers.Default) {
-                    val decoded = ArrayList<IntArray>()
-                    var w = 0
-                    var h = 0
-                    val scores = ArrayList<Double>()
-                    for ((i, jpeg) in jpegs.withIndex()) {
-                        val bmp = DoubleExposure.decodeUpright(jpeg, cfg.sensorOrientation, 1800) ?: continue
-                        if (w == 0) { w = bmp.width; h = bmp.height }
-                        if (bmp.width != w || bmp.height != h) { bmp.recycle(); continue }
-                        val px = IntArray(w * h)
-                        bmp.getPixels(px, 0, w, 0, 0, w, h)
-                        bmp.recycle()
-                        scores += SuperRes.sharpness(SuperRes.luma(px), w, h)
-                        decoded += px
-                        progress = 0.2f * (i + 1) / jpegs.size
-                    }
-                    jpegs.clear()
-                    if (decoded.size < 3) return@withContext null
-                    val refIndex = scores.indices.maxByOrNull { scores[it] } ?: 0
-                    val refLuma = SuperRes.luma(decoded[refIndex])
-                    progressLabel = "Lining up photos"
-                    val shifts = ArrayList<SuperRes.Shift?>()
-                    var used = 0
-                    for ((i, px) in decoded.withIndex()) {
-                        if (i == refIndex) { shifts += SuperRes.Shift(0f, 0f, 0f); used++ }
-                        else {
-                            val s = SuperRes.estimateShift(refLuma, SuperRes.luma(px), w, h)
-                            if (SuperRes.usable(s, w)) { shifts += s; used++ } else shifts += null
+            val queued = ProcessQueue.enqueue(context, "Super resolution") { p ->
+                val saved = try {
+                    withContext(ProcessQueue.dispatcher) {
+                        val decoded = ArrayList<IntArray>()
+                        var w = 0
+                        var h = 0
+                        val scores = ArrayList<Double>()
+                        for ((i, jpeg) in jpegs.withIndex()) {
+                            val bmp = DoubleExposure.decodeUpright(jpeg, cfg.sensorOrientation, 1800) ?: continue
+                            if (w == 0) { w = bmp.width; h = bmp.height }
+                            if (bmp.width != w || bmp.height != h) { bmp.recycle(); continue }
+                            val px = IntArray(w * h)
+                            bmp.getPixels(px, 0, w, 0, 0, w, h)
+                            bmp.recycle()
+                            scores += SuperRes.sharpness(SuperRes.luma(px), w, h)
+                            decoded += px
+                            p.progress = 0.2f * (i + 1) / jpegs.size
                         }
-                        progress = 0.2f + 0.4f * (i + 1) / decoded.size
+                        jpegs.clear()
+                        if (decoded.size < 3) return@withContext null
+                        val refIndex = scores.indices.maxByOrNull { scores[it] } ?: 0
+                        val refLuma = SuperRes.luma(decoded[refIndex])
+                        p.label = "Lining up photos"
+                        val shifts = ArrayList<SuperRes.Shift?>()
+                        var used = 0
+                        for ((i, px) in decoded.withIndex()) {
+                            if (i == refIndex) { shifts += SuperRes.Shift(0f, 0f, 0f); used++ }
+                            else {
+                                val s = SuperRes.estimateShift(refLuma, SuperRes.luma(px), w, h)
+                                if (SuperRes.usable(s, w)) { shifts += s; used++ } else shifts += null
+                            }
+                            p.progress = 0.2f + 0.4f * (i + 1) / decoded.size
+                        }
+                        if (used < 3) return@withContext null
+                        p.label = "Merging"
+                        val merged = SuperRes.merge(decoded, shifts, refIndex, w, h, 2) { f -> p.progress = 0.6f + 0.35f * f }
+                        decoded.clear()
+                        p.label = "Saving"
+                        val bitmap = Bitmap.createBitmap(w * 2, h * 2, Bitmap.Config.ARGB_8888)
+                        bitmap.setPixels(merged, 0, w * 2, 0, 0, w * 2, h * 2)
+                        val jpeg = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 93, it) }.toByteArray()
+                        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+                        val location = CaptureStore.saveStacked(context, jpeg, "LUMEN_SUPER_$stamp.jpg", "Lumenlab/SUPERRES")
+                        val preview = Bitmap.createScaledBitmap(bitmap, 720, (720f * bitmap.height / bitmap.width).roundToInt(), true)
+                        bitmap.recycle()
+                        Triple(location, preview, "$used of ${shifts.size} photos used · ${w * 2} × ${h * 2}")
                     }
-                    if (used < 3) return@withContext null
-                    progressLabel = "Merging"
-                    val merged = SuperRes.merge(decoded, shifts, refIndex, w, h, 2) { f -> progress = 0.6f + 0.35f * f }
-                    decoded.clear()
-                    progressLabel = "Saving"
-                    val bitmap = Bitmap.createBitmap(w * 2, h * 2, Bitmap.Config.ARGB_8888)
-                    bitmap.setPixels(merged, 0, w * 2, 0, 0, w * 2, h * 2)
-                    val jpeg = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 93, it) }.toByteArray()
-                    val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-                    val location = CaptureStore.saveStacked(context, jpeg, "LUMEN_SUPER_$stamp.jpg", "Lumenlab/SUPERRES")
-                    val preview = Bitmap.createScaledBitmap(bitmap, 720, (720f * bitmap.height / bitmap.width).roundToInt(), true)
-                    bitmap.recycle()
-                    Triple(location, preview, "$used of ${shifts.size} photos used · ${w * 2} × ${h * 2}")
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    CrashLog.record(context, e)
+                    null
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                CrashLog.record(context, e)
-                null
+                if (saved == null) {
+                    QueueResult(null, "The photos could not be merged. Hold the phone as steady as you can and try again.")
+                } else {
+                    QueueResult(saved.first?.location, if (saved.first != null) "Saved to the gallery ✓ · ${saved.third}" else "The picture could not be saved.")
+                }
             }
-            if (saved == null) {
-                message = "The photos could not be merged. Hold the phone as steady as you can and try again."
+            if (queued < 0) {
+                message = "The queue is full. Wait for a shot to finish."
                 phase = SuperPhase.Ready
                 return@launch
             }
-            lastLocation = saved.first?.location
-            result = saved.second
-            message = if (saved.first != null) "Saved to the gallery ✓ · ${saved.third}" else "The picture could not be saved."
-            phase = SuperPhase.Done
+            message = "Added to the queue ✓ · you can shoot again"
+            phase = SuperPhase.Ready
         }
     }
 

@@ -73,6 +73,8 @@ import com.lumenlab.app.camera.RecentCapture
 import com.lumenlab.app.camera.LapseEncoder
 import com.lumenlab.app.camera.LapsePlan
 import com.lumenlab.app.camera.Notifier
+import com.lumenlab.app.camera.QueueResult
+import com.lumenlab.app.camera.ProcessQueue
 import com.lumenlab.app.camera.VideoStore
 import com.lumenlab.app.camera.FocusStack
 import com.lumenlab.app.camera.LiveReading
@@ -94,6 +96,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
 private enum class LapsePhase { Ready, Shooting, Encoding, Done }
@@ -202,6 +205,10 @@ private fun LapseContent(
 
     fun start() {
         val cfg = config ?: return
+        if (!ProcessQueue.hasRoom()) {
+            message = "The queue is full. Wait for a shot to finish."
+            return
+        }
         scope.launch {
             phase = LapsePhase.Shooting
             taken = 0
@@ -213,7 +220,7 @@ private fun LapseContent(
             val fps = FPS[fpsIndex].value
             val longSide = SIZES[sizeIndex].value
             wanted = if (seconds == 0) LapsePlan.MAX_FRAMES else LapsePlan.frames(seconds, interval)
-            val dir = File(context.cacheDir, "lapse")
+            val dir = File(context.cacheDir, "lapse_${System.currentTimeMillis()}")
             withContext(Dispatchers.IO) { dir.deleteRecursively(); dir.mkdirs() }
             val files = ArrayList<File>()
             var width = 0
@@ -271,31 +278,43 @@ private fun LapseContent(
                 withContext(Dispatchers.IO) { dir.deleteRecursively() }
                 return@launch
             }
-            phase = LapsePhase.Encoding
-            progress = 0f
             val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
             val out = File(dir, "lapse.mp4")
-            val location = try {
-                withContext(Dispatchers.Default) {
-                    val ok = LapseEncoder.encode(files, out, width, height, fps, deflicker) { progress = it }
-                    if (ok) VideoStore.save(context, out, "LUMEN_LAPSE_$stamp.mp4") else null
+            val frameCount = files.size
+            val videoWidth = width
+            val videoHeight = height
+            val queued = ProcessQueue.enqueue(context, "Timelapse video") { p ->
+                p.label = "Making the video"
+                val location = try {
+                    withContext(ProcessQueue.dispatcher) {
+                        val ok = LapseEncoder.encode(files, out, videoWidth, videoHeight, fps, deflicker) { p.progress = it }
+                        p.label = "Saving"
+                        if (ok) VideoStore.save(context, out, "LUMEN_LAPSE_$stamp.mp4") else null
+                    }
+                } catch (e: CancellationException) {
+                    withContext(NonCancellable + Dispatchers.IO) { dir.deleteRecursively() }
+                    throw e
+                } catch (e: Throwable) {
+                    CrashLog.record(context, e)
+                    null
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                CrashLog.record(context, e)
-                null
+                withContext(NonCancellable + Dispatchers.IO) { dir.deleteRecursively() }
+                if (location == null) {
+                    QueueResult(null, "The video could not be made. Try again, or a lower size.")
+                } else {
+                    QueueResult(
+                        location,
+                        "Saved to Movies/Lumenlab ✓ · $frameCount photos · ${LapsePlan.durationText(LapsePlan.clipSeconds(frameCount, fps))} at $videoWidth × $videoHeight.",
+                    )
+                }
             }
-            withContext(Dispatchers.IO) { dir.deleteRecursively() }
-            if (location == null) {
-                message = "The video could not be made. Try again, or a lower size."
-                phase = LapsePhase.Ready
-                return@launch
+            if (queued < 0) {
+                message = "The queue is full. The photos were not kept. Wait for a shot to finish next time."
+                withContext(Dispatchers.IO) { dir.deleteRecursively() }
+            } else {
+                message = "Video added to the queue ✓ · you can shoot again"
             }
-            lastVideo = location
-            message = "Saved to Movies/Lumenlab ✓ · ${files.size} photos · ${LapsePlan.durationText(LapsePlan.clipSeconds(files.size, fps))} at $width × $height."
-            Notifier.finished(context, settings.notifyDone, startedAt, "Timelapse finished", "Your video is ready.")
-            phase = LapsePhase.Done
+            phase = LapsePhase.Ready
         }
     }
 

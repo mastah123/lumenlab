@@ -10,7 +10,7 @@ Lumenlab does not assume every phone is the same. It inspects the device through
 
 ## Status
 
-Version 0.41.0 covers **Stages 1 to 5**, plus camera modes (NORMAL, ASTRO, TRAILS, DOUBLE, PANO, SUPER, FOCUS, HDR, NIGHT, MOON, PAINT, MILKY, METEOR, FLAT, LAPSE, RAW and MORE), a **Stacking Studio**, automatic stacking while capturing, storage-saving options and temperature protection. Earlier stages: capability detection, an experimental **long exposure probe**, a live preview with manual controls, and multi-frame capture with a self-timer. A **RAW capture test** checks whether the phone really supports RAW.
+Version 0.42.0 covers **Stages 1 to 5**, plus camera modes (NORMAL, ASTRO, TRAILS, DOUBLE, PANO, SUPER, FOCUS, HDR, NIGHT, MOON, PAINT, MILKY, METEOR, FLAT, LAPSE, RAW and MORE), a **Stacking Studio**, automatic stacking while capturing, storage-saving options and temperature protection. Earlier stages: capability detection, an experimental **long exposure probe**, a live preview with manual controls, and multi-frame capture with a self-timer. A **RAW capture test** checks whether the phone really supports RAW.
 
 | Stage | Scope | State |
 |-------|-------|-------|
@@ -116,3 +116,5 @@ See [CHANGELOG.md](CHANGELOG.md). This project follows [Semantic Versioning](htt
 - **RAW stack (RAW):** takes 4 to 32 RAW frames with fixed settings, averages them without losing the sensor data (the highest and lowest value per pixel are dropped from four frames up) and saves one DNG to Pictures/Lumenlab/RAWSTACK. Frames are not aligned, so use a tripod and short frames.
 - Every camera screen shows the preview in the same 3:4 box. Details (mode hints, exposure, ISO, size) float over its top left, one per line, and the option chips and sliders sit over its bottom.
 - Every mode with settings uses the same strip as ASTRO: one chip per setting along the bottom of the preview. Tapping a chip opens its slider over the preview, so the preview never changes size.
+- **Queue (MORE, first tile):** FOCUS, HDR, NIGHT, MOON, SUPER and the TIME-LAPSE video no longer stop the preview while they merge. When the photos are taken the job goes into a queue and the preview stays on, so you can shoot again. Progress shows in a notification, kept alive by a foreground service, and in the Queue screen (cancel, open the result, clear finished). Up to 3 shots can wait at once.
+- **Queue speed (Queue screen and Settings):** Fast starts at once, even while you shoot. Balanced works at a lower priority and waits while a photo is being taken. Battery saver waits until you stop shooting for 5 seconds, pauses when the phone is hot or the battery is under 20% and not charging, and works at the lowest priority.

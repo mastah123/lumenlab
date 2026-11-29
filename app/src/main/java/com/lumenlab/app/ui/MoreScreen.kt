@@ -24,10 +24,14 @@ import androidx.compose.material.icons.filled.Timelapse
 import androidx.compose.material.icons.filled.Tonality
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.runtime.collectAsState
+import com.lumenlab.app.camera.ProcessQueue
+import com.lumenlab.app.camera.QueueState
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.Queue
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Settings
@@ -77,6 +81,7 @@ fun MoreScreen(
     onOpenPlanner: () -> Unit,
     onOpenSky: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenQueue: () -> Unit,
     onMode: (Mode) -> Unit,
     tabs: @Composable () -> Unit,
 ) {
@@ -116,7 +121,10 @@ fun MoreScreen(
                     }
                 }
 
+                val queued by ProcessQueue.items.collectAsState()
+                val waiting = queued.count { it.state == QueueState.Waiting || it.state == QueueState.Running }
                 val items = listOf(
+                    GridItem(Icons.Filled.Queue, if (waiting == 0) "QUEUE" else "QUEUE ($waiting)", onOpenQueue),
                     GridItem(Icons.Filled.Panorama, "PANO") { onMode(Mode.Pano) },
                     GridItem(Icons.Filled.FilterNone, "DOUBLE") { onMode(Mode.DoubleExp) },
                     GridItem(Icons.Filled.ZoomIn, "SUPER") { onMode(Mode.Super) },
