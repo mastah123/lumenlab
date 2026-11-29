@@ -238,9 +238,24 @@ private fun DoubleContent(
         }
     }
 
+    var countdown by remember { mutableStateOf(0) }
+    val countJob = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
+
     fun takePhoto() {
+        if (countdown > 0) {
+            countJob[0]?.cancel()
+            countdown = 0
+            return
+        }
         val cfg = config ?: return
-        scope.launch {
+        countJob[0] = scope.launch {
+            var wait = settings.timerSeconds
+            while (wait > 0) {
+                countdown = wait
+                delay(1000)
+                wait--
+            }
+            countdown = 0
             busy = true
             message = null
             try {
@@ -325,6 +340,7 @@ private fun DoubleContent(
                     color = colors.onSurfaceVariant,
                 )
             }
+            QuickBar(settings, showTimer = true)
             Column(horizontalAlignment = Alignment.End) {
                 IconButton(onClick = onOpenSettings, enabled = !busy) { Icon(Icons.Filled.Settings, "Settings") }
                 TempChip(thermal, level) {}
@@ -425,7 +441,9 @@ private fun DoubleContent(
                         )
                     }
                 }
-                FloatingInfo(listOf(hint, note), previewError != null)
+                GridOverlay(settings.grid)
+                    CountdownOverlay(countdown)
+                    FloatingInfo(listOf(hint, note), previewError != null)
                 if (step == Step.Second) {
                     OptionStrip(listOf(
                         StripOption(

@@ -185,9 +185,24 @@ private fun PanoContent(
         }
     }
 
+    var countdown by remember { mutableStateOf(0) }
+    val countJob = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
+
     fun start() {
+        if (countdown > 0) {
+            countJob[0]?.cancel()
+            countdown = 0
+            return
+        }
         val cfg = config ?: return
-        job = scope.launch {
+        job = countJob[0] = scope.launch {
+            var wait = settings.timerSeconds
+            while (wait > 0) {
+                countdown = wait
+                delay(1000)
+                wait--
+            }
+            countdown = 0
             phase = PanoPhase.Capturing
             frames.clear()
             frameCount = 0
@@ -294,6 +309,7 @@ private fun PanoContent(
                     color = colors.onSurfaceVariant,
                 )
             }
+            QuickBar(settings, showTimer = true)
             Column(horizontalAlignment = Alignment.End) {
                 IconButton(onClick = onOpenSettings, enabled = phase != PanoPhase.Capturing) { Icon(Icons.Filled.Settings, "Settings") }
                 TempChip(thermal, level) {}
@@ -350,6 +366,8 @@ private fun PanoContent(
                             }
                         }
                     }
+                    GridOverlay(settings.grid)
+                    CountdownOverlay(countdown)
                     FloatingInfo(listOf(hint, note), previewError != null)
                 }
                 }

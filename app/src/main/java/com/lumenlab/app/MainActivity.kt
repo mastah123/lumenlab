@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +47,7 @@ import com.lumenlab.app.ui.PanoramaScreen
 import com.lumenlab.app.ui.SuperResScreen
 import com.lumenlab.app.ui.PlannerScreen
 import com.lumenlab.app.ui.QueueScreen
+import com.lumenlab.app.ui.LocalUpdateSettings
 import com.lumenlab.app.camera.ProcessQueue
 import com.lumenlab.app.ui.ProbeScreen
 import com.lumenlab.app.ui.RawScreen
@@ -104,6 +106,7 @@ private fun LumenlabApp() {
     var mode by rememberSaveable { mutableStateOf(Mode.Normal) }
 
     AstroTheme(if (settings.redMode) NightTheme.Red else NightTheme.Dark) {
+        CompositionLocalProvider(LocalUpdateSettings provides updateSettings) {
         BackHandler(enabled = screen != Screen.Camera) {
             screen = when (screen) {
                 Screen.Probe, Screen.Raw, Screen.LiveTest -> Screen.Settings
@@ -258,5 +261,6 @@ private fun LumenlabApp() {
                 onSaved = { liveResult = it },
             )
         }
+            }
     }
 }

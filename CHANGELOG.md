@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-11-30
+
+### Added
+- Quick bar with flash, timer and grid at the top of every mode. Each icon opens a small menu below it with the current choice ticked, instead of cycling on every tap.
+- Timer now works in FOCUS, HDR, NIGHT, MOON, SUPER, DOUBLE, PANO, PAINT, MILKY, FLAT, LAPSE and RAW, with the count shown over the preview. Tapping the shutter during the count cancels it. It uses the same timer setting as ASTRO and PHOTO.
+- Grid shows over the preview in every mode.
+
+### Removed
+- The TIMER chip and slider in ASTRO's strip, since the timer is now in the quick bar.
+
+### Known limits
+- Flash stays in PHOTO, ASTRO and TRAILS, the modes that take a single exposure through the same camera path. No timer in METEOR (it watches for a long time) or TRAILS. Not seen on a phone.
+
 ## [0.42.0] - 2026-11-29
 
 ### Added

@@ -71,6 +71,9 @@ Not covered by automated tests: Camera2 capture, stacking, panorama and double e
 - [ ] NIGHT: after the photos are taken the preview stays on, the shutter works again, and a notification with a progress bar shows; the picture appears in Queue and the gallery
 - [ ] Queue screen: Cancel works on a waiting and a running shot; Open shows the result; the speeds Fast, Balanced and Battery saver change when work starts (Battery saver waits about 5 s after the last photo)
 - [ ] Leave the app while a shot is in the queue: it still finishes and "Queue finished" appears (with the setting on)
+- [ ] Quick bar: tapping flash, timer or grid opens a menu right below the icon with the chosen item ticked; the choice sticks when you change mode
+- [ ] Timer 5 s in NIGHT (or any mode): a countdown shows over the preview, the shot starts after it, and tapping the shutter during it cancels
+- [ ] Grid shows over the preview in every mode and ASTRO has no TIMER chip
 - [ ] Mode tabs scroll sideways and the selected tab stays in view after switching mode
 - [ ] MORE: Stacking Studio, Camera Tester, Phone Check, tests shortcut
 - [ ] Settings: night mode (red), temperature protection, storage options

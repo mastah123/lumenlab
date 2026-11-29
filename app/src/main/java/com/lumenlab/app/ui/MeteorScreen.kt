@@ -380,6 +380,7 @@ private fun MeteorContent(
                     color = colors.onSurfaceVariant,
                 )
             }
+            QuickBar(settings, showTimer = false)
             Column(horizontalAlignment = Alignment.End) {
                 IconButton(onClick = onOpenSettings, enabled = phase != MeteorPhase.Capturing) {
                     Icon(Icons.Filled.Settings, "Settings")
@@ -451,6 +452,7 @@ private fun MeteorContent(
                             }
                         }
                     }
+                    GridOverlay(settings.grid)
                     FloatingInfo(listOf(hint, note), previewError != null)
                     if (phase == MeteorPhase.Ready) {
                         OptionStrip(listOf(

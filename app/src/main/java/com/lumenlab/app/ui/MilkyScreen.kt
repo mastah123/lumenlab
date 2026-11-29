@@ -304,9 +304,24 @@ private fun MilkyContent(
         }
     }
 
+    var countdown by remember { mutableStateOf(0) }
+    val countJob = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
+
     fun start() {
+        if (countdown > 0) {
+            countJob[0]?.cancel()
+            countdown = 0
+            return
+        }
         val cfg = config ?: return
-        scope.launch {
+        countJob[0] = scope.launch {
+            var wait = settings.timerSeconds
+            while (wait > 0) {
+                countdown = wait
+                delay(1000)
+                wait--
+            }
+            countdown = 0
             phase = MilkyPhase.Capturing
             taken = 0
             stopEarly = false
@@ -442,6 +457,7 @@ private fun MilkyContent(
                     color = colors.onSurfaceVariant,
                 )
             }
+            QuickBar(settings, showTimer = true)
             Column(horizontalAlignment = Alignment.End) {
                 IconButton(onClick = onOpenSettings, enabled = phase != MilkyPhase.Capturing) {
                     Icon(Icons.Filled.Settings, "Settings")
@@ -497,6 +513,8 @@ private fun MilkyContent(
                             }
                         }
                     }
+                    GridOverlay(settings.grid)
+                    CountdownOverlay(countdown)
                     FloatingInfo(listOf(hint, note), previewError != null)
                     if (phase == MilkyPhase.Ready) {
                         val win = coreWindow

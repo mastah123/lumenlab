@@ -139,15 +139,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class Control { Exposure, Iso, Focus, Frames, Timer, Stack, TrailFrames, Every, Duration }
+private enum class Control { Exposure, Iso, Focus, Frames, Stack, TrailFrames, Every, Duration }
 
-private val Control.isSetting get() = this == Control.Frames || this == Control.Timer || this == Control.Stack ||
+private val Control.isSetting get() = this == Control.Frames || this == Control.Stack ||
     this == Control.TrailFrames || this == Control.Every || this == Control.Duration
 
 private const val MAX_FRAMES_UI = 1000
-private const val MAX_TIMER = 30
 private val FRAME_SNAPS = listOf(1, 5, 10, 20, 50, 100, 200, 500, 1000)
-private val TIMER_SNAPS = listOf(0, 2, 5, 10, 20, 30)
 private val STACK_STOPS = listOf(-1, 0, 3, 5, 10, 20, 50, 100, 200)
 private val TRAIL_FRAME_STOPS = listOf(1, 2, 3, 4, 5)
 private val TRAIL_EVERY_STOPS = listOf(0, 5, 10, 15, 30, 60, 120, 300)
@@ -211,8 +209,6 @@ private val FOCUS_STOPS = listOf(0f to "∞", 0.33f to "3m", 1f to "1m", 2f to "
 private fun framesFrac(n: Int) = (ln(n.coerceIn(1, MAX_FRAMES_UI).toDouble()) / ln(MAX_FRAMES_UI.toDouble())).toFloat()
 private fun framesAt(f: Float) =
     exp(f.coerceIn(0f, 1f) * ln(MAX_FRAMES_UI.toDouble())).roundToInt().coerceIn(1, MAX_FRAMES_UI)
-private fun timerFrac(s: Int) = s / MAX_TIMER.toFloat()
-private fun timerAt(f: Float) = (f.coerceIn(0f, 1f) * MAX_TIMER).roundToInt()
 private fun stackIndex(batch: Int) = STACK_STOPS.indices.minByOrNull { abs(STACK_STOPS[it] - batch) } ?: 0
 private fun stackFrac(batch: Int) = stackIndex(batch) / (STACK_STOPS.size - 1).toFloat()
 private fun stackAt(f: Float) = STACK_STOPS[(f.coerceIn(0f, 1f) * (STACK_STOPS.size - 1)).roundToInt()]
@@ -304,68 +300,6 @@ private fun BoostPill(on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     )
 }
 
-private val TIMER_STEPS = listOf(0, 3, 5, 10)
-
-private fun nextFlash(current: FlashMode, mode: Mode): FlashMode {
-    val choices = if (mode == Mode.Normal) listOf(FlashMode.Off, FlashMode.Auto, FlashMode.On, FlashMode.Torch)
-    else listOf(FlashMode.Off, FlashMode.Torch)
-    val i = choices.indexOf(current)
-    return choices[(i + 1) % choices.size]
-}
-
-private fun flashIcon(mode: FlashMode): ImageVector = when (mode) {
-    FlashMode.Off -> Icons.Filled.FlashOff
-    FlashMode.Auto -> Icons.Filled.FlashAuto
-    FlashMode.On -> Icons.Filled.FlashOn
-    FlashMode.Torch -> Icons.Filled.FlashlightOn
-}
-
-/** Composition guides over the preview: off, thirds, quarters, golden ratio, diagonals. */
-@Composable
-private fun GridOverlay(kind: Int) {
-    if (kind == 0) return
-    Canvas(Modifier.fillMaxSize()) {
-        val line = Color.White.copy(alpha = 0.45f)
-        val stroke = 1.dp.toPx()
-        val w = size.width
-        val h = size.height
-        fun across(x: Float) = drawLine(line, Offset(x, 0f), Offset(x, h), stroke)
-        fun down(y: Float) = drawLine(line, Offset(0f, y), Offset(w, y), stroke)
-        when (kind) {
-            1 -> { across(w / 3); across(2 * w / 3); down(h / 3); down(2 * h / 3) }
-            2 -> for (i in 1..3) { across(w * i / 4); down(h * i / 4) }
-            3 -> { across(w * 0.382f); across(w * 0.618f); down(h * 0.382f); down(h * 0.618f) }
-            else -> {
-                drawLine(line, Offset(0f, 0f), Offset(w, h), stroke)
-                drawLine(line, Offset(w, 0f), Offset(0f, h), stroke)
-                across(w / 2)
-                down(h / 2)
-            }
-        }
-    }
-}
-
-@Composable
-private fun BarIcon(
-    icon: ImageVector,
-    description: String,
-    active: Boolean,
-    enabled: Boolean = true,
-    label: String? = null,
-    onClick: () -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, description, tint = if (!enabled) colors.outline else if (active) colors.primary else colors.onBackground)
-        if (label != null) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = colors.primary, modifier = Modifier.padding(start = 3.dp))
-        }
-    }
-}
 
 @Composable
 private fun DarkPill(ready: Boolean, modifier: Modifier, onClick: () -> Unit) {
@@ -504,7 +438,6 @@ private fun AstroContent(
     val isoSnaps = remember(limits) { isoSnaps(limits) }
     val focusSnaps = remember(limits) { focusSnaps(limits) }
     val frameSnaps = remember { thin(FRAME_SNAPS.map { Snap(framesFrac(it), it.toString()) }, 0.08f) }
-    val timerSnaps = remember { TIMER_SNAPS.map { Snap(timerFrac(it), if (it == 0) "Off" else "${it}s") } }
     val stackSnaps = remember {
         STACK_STOPS.map {
             Snap(stackFrac(it), when { it < 0 -> "Off"; it == 0 -> "After"; else -> it.toString() })
@@ -1155,22 +1088,15 @@ private fun AstroContent(
             verticalAlignment = Alignment.Top,
         ) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                if (limits.camera.flash) {
-                    BarIcon(flashIcon(flash), "Flash", flash != FlashMode.Off, !busy) { flash = nextFlash(flash, mode) }
-                }
-                if (mode != Mode.Trails) {
-                    val currentTimer = TIMER_STEPS.minByOrNull { abs(it - settings.timerSeconds) } ?: 0
-                    BarIcon(
-                        Icons.Filled.Timer, "Timer", currentTimer > 0, !busy,
-                        if (currentTimer > 0) "${currentTimer}s" else null,
-                    ) {
-                        onSettings(settings.copy(timerSeconds = TIMER_STEPS[(TIMER_STEPS.indexOf(currentTimer) + 1) % TIMER_STEPS.size]))
-                    }
-                }
-                BarIcon(
-                    if (settings.grid == 0) Icons.Filled.GridOff else Icons.Filled.GridOn, "Grid", settings.grid != 0, !busy,
-                ) { onSettings(settings.copy(grid = (settings.grid + 1) % 5)) }
-            }
+                QuickBar(
+                    settings = settings,
+                    flash = if (limits.camera.flash) flash else null,
+                    flashChoices = if (mode == Mode.Normal) listOf(FlashMode.Off, FlashMode.Auto, FlashMode.On, FlashMode.Torch)
+                    else listOf(FlashMode.Off, FlashMode.Torch),
+                    onFlash = { flash = it },
+                    showTimer = mode != Mode.Trails,
+                    enabled = !busy,
+                )}
             Column(horizontalAlignment = Alignment.End) {
                 BarIcon(Icons.Filled.Settings, "Settings", false, !busy) { onOpenSettings() }
                 TempChip(thermal, level) { tempDialog = true }
@@ -1291,11 +1217,6 @@ private fun AstroContent(
                             else "About ${formatStorage(settings.frameCount * sizeEach)} if all frames are kept",
                             at,
                         )
-                        Control.Timer -> SliderPanel(
-                            "Timer", if (settings.timerSeconds == 0) "Off" else "${settings.timerSeconds} s",
-                            timerFrac(settings.timerSeconds), { onSettings(settings.copy(timerSeconds = timerAt(it))) },
-                            timerSnaps, "Delay before the first frame", at,
-                        )
                         Control.Stack -> SliderPanel(
                             "Stack", StackPlan.label(settings.stackBatch), stackFrac(settings.stackBatch),
                             { onSettings(settings.copy(stackBatch = stackAt(it))) }, stackSnaps,
@@ -1371,8 +1292,6 @@ private fun AstroContent(
             } else {
                 StripChip("FRAMES", settings.frameCount.toString(), showPanel && active == Control.Frames,
                     !busy, Modifier.weight(1f)) { open(Control.Frames) }
-                StripChip("TIMER", if (settings.timerSeconds == 0) "Off" else "${settings.timerSeconds}s",
-                    showPanel && active == Control.Timer, !busy, Modifier.weight(1f)) { open(Control.Timer) }
                 StripChip("STACK", StackPlan.short(settings.stackBatch), showPanel && active == Control.Stack,
                     !busy, Modifier.weight(1f)) { open(Control.Stack) }
             }
