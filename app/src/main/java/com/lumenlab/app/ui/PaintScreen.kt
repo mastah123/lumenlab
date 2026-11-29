@@ -300,6 +300,15 @@ private fun PaintContent(
         }
     }
 
+    val hint: String = when (phase) {
+                        PaintPhase.Ready -> if (canPaint) "Put the phone on a support in the dark. Move a light through the scene while photos are taken; the brightest parts are kept"
+                        else "This camera cannot set exposure by hand, so light painting is not available"
+                        PaintPhase.Capturing -> "Keep the phone still. Photo ${taken + 1}. Press the shutter to finish"
+                        PaintPhase.Merging -> "Finishing the trails"
+                        PaintPhase.Done -> "Done"
+                    }
+    val inPreview = phase == PaintPhase.Ready || phase == PaintPhase.Capturing
+
     Column(modifier = modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
@@ -307,14 +316,8 @@ private fun PaintContent(
         ) {
             Column(Modifier.weight(1f).padding(top = 8.dp)) {
                 Text("Light painting", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(
-                    when (phase) {
-                        PaintPhase.Ready -> if (canPaint) "Put the phone on a support in the dark. Move a light through the scene while photos are taken; the brightest parts are kept"
-                        else "This camera cannot set exposure by hand, so light painting is not available"
-                        PaintPhase.Capturing -> "Keep the phone still. Photo ${taken + 1}. Press the shutter to finish"
-                        PaintPhase.Merging -> "Finishing the trails"
-                        PaintPhase.Done -> "Done"
-                    },
+                if (!inPreview) Text(
+                    hint,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
@@ -332,7 +335,7 @@ private fun PaintContent(
             previewError != null -> "Preview failed: $previewError"
             else -> message
         }
-        if (note != null) {
+        if (note != null && !inPreview) {
             Text(
                 note,
                 style = MaterialTheme.typography.bodySmall,
@@ -345,7 +348,8 @@ private fun PaintContent(
         when (phase) {
             PaintPhase.Ready, PaintPhase.Capturing -> {
                 if (config != null) {
-                    Box(Modifier.weight(1f, fill = false).aspectRatio(config.aspect)) {
+                    PreviewFrame(Modifier.weight(1f, fill = false)) {
+                    Box(Modifier.align(Alignment.Center).aspectRatio(config.aspect)) {
                         AndroidView(
                             factory = { ctx ->
                                 TextureView(ctx).apply {
@@ -382,10 +386,11 @@ private fun PaintContent(
                             }
                         }
                     }
-                }
-                if (phase == PaintPhase.Ready) {
+                    FloatingInfo(listOf(hint, note), previewError != null)
+                    if (phase == PaintPhase.Ready) {
+                        OptionsOverlay {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        modifier = Modifier.optionRow(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -395,7 +400,7 @@ private fun PaintContent(
                         }
                     }
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        modifier = Modifier.optionRow(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -405,7 +410,7 @@ private fun PaintContent(
                         }
                     }
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        modifier = Modifier.optionRow(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -414,6 +419,9 @@ private fun PaintContent(
                             FilterChip(selected = isoIndex == i, onClick = { isoIndex = i }, label = { Text("${it}") })
                         }
                     }
+                }
+                    }
+                }
                 }
             }
             PaintPhase.Merging -> {

@@ -316,23 +316,26 @@ private fun LapseContent(
         }
     }
 
-    Column(modifier = modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f).padding(top = 8.dp)) {
-                Text("Timelapse", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                val clip = LapsePlan.clipSeconds(
+    val clip = LapsePlan.clipSeconds(
                     if (DURATIONS[durationIndex].value == 0) taken.coerceAtLeast(1) else LapsePlan.frames(DURATIONS[durationIndex].value, INTERVALS[intervalIndex].value),
                     FPS[fpsIndex].value,
                 )
-                Text(
-                    when (phase) {
+    val hint: String = when (phase) {
                         LapsePhase.Ready ->
                             if (DURATIONS[durationIndex].value == 0) "Put the phone on a support. A video is made when you stop"
                             else "Put the phone on a support. About ${LapsePlan.durationText(clip)} of video, ${LapsePlan.speedUp(INTERVALS[intervalIndex].value, FPS[fpsIndex].value)}× faster than real life"
                         LapsePhase.Shooting -> "Keep the phone still and plugged in if you can. Press the shutter to finish early"
                         LapsePhase.Encoding -> "Making the video"
                         LapsePhase.Done -> "Done"
-                    },
+                    }
+    val inPreview = phase == LapsePhase.Ready || phase == LapsePhase.Shooting
+
+    Column(modifier = modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f).padding(top = 8.dp)) {
+                Text("Timelapse", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                if (!inPreview) Text(
+                    hint,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
@@ -350,7 +353,7 @@ private fun LapseContent(
             previewError != null -> "Preview failed: $previewError"
             else -> message
         }
-        if (note != null) {
+        if (note != null && !inPreview) {
             Text(
                 note,
                 style = MaterialTheme.typography.bodySmall,
@@ -363,7 +366,8 @@ private fun LapseContent(
         when (phase) {
             LapsePhase.Ready, LapsePhase.Shooting -> {
                 if (config != null) {
-                    Box(Modifier.weight(1f, fill = false).aspectRatio(config.aspect)) {
+                    PreviewFrame(Modifier.weight(1f, fill = false)) {
+                    Box(Modifier.align(Alignment.Center).aspectRatio(config.aspect)) {
                         AndroidView(
                             factory = { ctx ->
                                 TextureView(ctx).apply {
@@ -394,15 +398,16 @@ private fun LapseContent(
                             }
                         }
                     }
-                }
-                if (phase == LapsePhase.Ready) {
+                    FloatingInfo(listOf(hint, note), previewError != null)
+                    if (phase == LapsePhase.Ready) {
+                        OptionsOverlay {
                     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         LapseRow("Photo every", INTERVALS, intervalIndex) { intervalIndex = it }
                         LapseRow("Shoot for", DURATIONS, durationIndex) { durationIndex = it }
                         LapseRow("Video fps", FPS, fpsIndex) { fpsIndex = it }
                         LapseRow("Video size", SIZES, sizeIndex) { sizeIndex = it }
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                            modifier = Modifier.optionRow(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -415,6 +420,9 @@ private fun LapseContent(
                             FilterChip(selected = deflicker, onClick = { deflicker = !deflicker }, label = { Text("Smooth flicker") })
                         }
                     }
+                }
+                    }
+                }
                 }
             }
             LapsePhase.Encoding -> {

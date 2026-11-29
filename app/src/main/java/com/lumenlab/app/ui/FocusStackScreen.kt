@@ -296,6 +296,15 @@ private fun FocusContent(
         }
     }
 
+    val hint: String = when (phase) {
+                        FocusPhase.Ready -> if (canFocus) "Put the phone on a support and aim at something close. The focus moves from near to far while photos are taken"
+                        else "This camera cannot move focus by hand, so focus stacking is not available"
+                        FocusPhase.Capturing -> "Keep still. Photo ${taken + 1} of $wanted"
+                        FocusPhase.Merging -> "Joining the sharp parts"
+                        FocusPhase.Done -> "Done"
+                    }
+    val inPreview = phase == FocusPhase.Ready || phase == FocusPhase.Capturing
+
     Column(modifier = modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
@@ -303,14 +312,8 @@ private fun FocusContent(
         ) {
             Column(Modifier.weight(1f).padding(top = 8.dp)) {
                 Text("Focus stacking", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(
-                    when (phase) {
-                        FocusPhase.Ready -> if (canFocus) "Put the phone on a support and aim at something close. The focus moves from near to far while photos are taken"
-                        else "This camera cannot move focus by hand, so focus stacking is not available"
-                        FocusPhase.Capturing -> "Keep still. Photo ${taken + 1} of $wanted"
-                        FocusPhase.Merging -> "Joining the sharp parts"
-                        FocusPhase.Done -> "Done"
-                    },
+                if (!inPreview) Text(
+                    hint,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
@@ -328,7 +331,7 @@ private fun FocusContent(
             previewError != null -> "Preview failed: $previewError"
             else -> message
         }
-        if (note != null) {
+        if (note != null && !inPreview) {
             Text(
                 note,
                 style = MaterialTheme.typography.bodySmall,
@@ -341,7 +344,8 @@ private fun FocusContent(
         when (phase) {
             FocusPhase.Ready, FocusPhase.Capturing -> {
                 if (config != null) {
-                    Box(Modifier.weight(1f, fill = false).aspectRatio(config.aspect)) {
+                    PreviewFrame(Modifier.weight(1f, fill = false)) {
+                    Box(Modifier.align(Alignment.Center).aspectRatio(config.aspect)) {
                         AndroidView(
                             factory = { ctx ->
                                 TextureView(ctx).apply {
@@ -369,8 +373,9 @@ private fun FocusContent(
                             }
                         }
                     }
-                }
-                if (phase == FocusPhase.Ready) {
+                    FloatingInfo(listOf(hint, note), previewError != null)
+                    if (phase == FocusPhase.Ready) {
+                        OptionsOverlay {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -382,7 +387,7 @@ private fun FocusContent(
                         }
                     }
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        modifier = Modifier.optionRow(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -399,6 +404,9 @@ private fun FocusContent(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
                         )
                     }
+                }
+                    }
+                }
                 }
             }
             FocusPhase.Merging -> {

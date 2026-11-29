@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-11-29
+
+### Changed
+- Every camera mode shows its preview in the same 3:4 box, in the same place.
+- Details (hints, exposure, ISO, size, frame count) now float over the top left of the preview, one per line.
+- Option chips and sliders in every mode (Astro's EXP, ISO, FOCUS, FRAMES, TIMER, STACK strip and its sliders, and the chips in HDR, NIGHT, MOON, PAINT, MILKY, METEOR, FLAT, FOCUS, SUPER, LAPSE and RAW) now sit over the bottom of the preview. Chip rows scroll sideways when they are wide.
+- Double exposure's ghost slider is over the preview too.
+- Messages and results shown after a shot (saved, errors) stay above the content outside the preview.
+
+### Known limits
+- Only seen as code, not on a phone: spacing, how much of the preview the floating text covers, and how tall the screen is on small phones may need tuning. Panorama's hint floats over its preview but it has no chips.
+
 ## [0.39.0] - 2026-11-29
 
 ### Changed

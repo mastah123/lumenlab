@@ -307,6 +307,15 @@ private fun NightContent(
         }
     }
 
+    val hint: String = when (phase) {
+                        NightPhase.Ready -> if (canNight) "Hold the phone as steady as you can, or lean it on something. Many short photos are merged into one clean picture"
+                        else "This camera cannot set exposure by hand, so night handheld is not available"
+                        NightPhase.Capturing -> "Keep still. Photo ${minOf(taken + 1, wanted)} of $wanted"
+                        NightPhase.Merging -> "Merging the photos"
+                        NightPhase.Done -> "Done"
+                    }
+    val inPreview = phase == NightPhase.Ready || phase == NightPhase.Capturing
+
     Column(modifier = modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
@@ -314,14 +323,8 @@ private fun NightContent(
         ) {
             Column(Modifier.weight(1f).padding(top = 8.dp)) {
                 Text("Night handheld", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(
-                    when (phase) {
-                        NightPhase.Ready -> if (canNight) "Hold the phone as steady as you can, or lean it on something. Many short photos are merged into one clean picture"
-                        else "This camera cannot set exposure by hand, so night handheld is not available"
-                        NightPhase.Capturing -> "Keep still. Photo ${minOf(taken + 1, wanted)} of $wanted"
-                        NightPhase.Merging -> "Merging the photos"
-                        NightPhase.Done -> "Done"
-                    },
+                if (!inPreview) Text(
+                    hint,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
@@ -339,7 +342,7 @@ private fun NightContent(
             previewError != null -> "Preview failed: $previewError"
             else -> message
         }
-        if (note != null) {
+        if (note != null && !inPreview) {
             Text(
                 note,
                 style = MaterialTheme.typography.bodySmall,
@@ -352,7 +355,8 @@ private fun NightContent(
         when (phase) {
             NightPhase.Ready, NightPhase.Capturing -> {
                 if (config != null) {
-                    Box(Modifier.weight(1f, fill = false).aspectRatio(config.aspect)) {
+                    PreviewFrame(Modifier.weight(1f, fill = false)) {
+                    Box(Modifier.align(Alignment.Center).aspectRatio(config.aspect)) {
                         AndroidView(
                             factory = { ctx ->
                                 TextureView(ctx).apply {
@@ -380,8 +384,9 @@ private fun NightContent(
                             }
                         }
                     }
-                }
-                if (phase == NightPhase.Ready) {
+                    FloatingInfo(listOf(hint, note), previewError != null)
+                    if (phase == NightPhase.Ready) {
+                        OptionsOverlay {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -393,7 +398,7 @@ private fun NightContent(
                         }
                     }
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        modifier = Modifier.optionRow(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -402,6 +407,9 @@ private fun NightContent(
                             FilterChip(selected = capIndex == i, onClick = { capIndex = i }, label = { Text(c.label) })
                         }
                     }
+                }
+                    }
+                }
                 }
             }
             NightPhase.Merging -> {

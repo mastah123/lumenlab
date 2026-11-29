@@ -272,6 +272,15 @@ private fun PanoContent(
         }
     }
 
+    val hint: String = when (phase) {
+                        PanoPhase.Ready -> if (sensorOk) "Hold the phone upright, press the shutter, then turn slowly"
+                        else "No rotation sensor. Press the shutter, turn a little, then tap Add photo"
+                        PanoPhase.Capturing -> "Turn slowly. Photos are taken for you. Press the shutter to finish"
+                        PanoPhase.Stitching -> "Joining the photos"
+                        PanoPhase.Done -> "Swipe sideways to see the whole panorama"
+                    }
+    val inPreview = phase == PanoPhase.Ready || phase == PanoPhase.Capturing
+
     Column(modifier = modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
@@ -279,14 +288,8 @@ private fun PanoContent(
         ) {
             Column(Modifier.weight(1f).padding(top = 8.dp)) {
                 Text("Panorama", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(
-                    when (phase) {
-                        PanoPhase.Ready -> if (sensorOk) "Hold the phone upright, press the shutter, then turn slowly"
-                        else "No rotation sensor. Press the shutter, turn a little, then tap Add photo"
-                        PanoPhase.Capturing -> "Turn slowly. Photos are taken for you. Press the shutter to finish"
-                        PanoPhase.Stitching -> "Joining the photos"
-                        PanoPhase.Done -> "Swipe sideways to see the whole panorama"
-                    },
+                if (!inPreview) Text(
+                    hint,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
@@ -302,7 +305,7 @@ private fun PanoContent(
             previewError != null -> "Preview failed: $previewError"
             else -> message
         }
-        if (note != null) {
+        if (note != null && !inPreview) {
             Text(
                 note,
                 style = MaterialTheme.typography.bodySmall,
@@ -315,7 +318,8 @@ private fun PanoContent(
         when (phase) {
             PanoPhase.Ready, PanoPhase.Capturing -> {
                 if (config != null) {
-                    Box(Modifier.weight(1f, fill = false).aspectRatio(config.aspect)) {
+                    PreviewFrame(Modifier.weight(1f, fill = false)) {
+                    Box(Modifier.align(Alignment.Center).aspectRatio(config.aspect)) {
                         AndroidView(
                             factory = { ctx ->
                                 TextureView(ctx).apply {
@@ -346,6 +350,8 @@ private fun PanoContent(
                             }
                         }
                     }
+                    FloatingInfo(listOf(hint, note), previewError != null)
+                }
                 }
             }
             PanoPhase.Stitching -> {

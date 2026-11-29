@@ -249,19 +249,22 @@ private fun RawStackContent(
         }
     }
 
-    Column(modifier = modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f).padding(top = 8.dp)) {
-                Text("RAW stack", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                val total = RawStack.shootSeconds(RAW_FRAMES[framesIndex].value.toInt(), RAW_EXPOSURES[exposureIndex].value * 1_000_000_000L)
-                Text(
-                    when {
+    val total = RawStack.shootSeconds(RAW_FRAMES[framesIndex].value.toInt(), RAW_EXPOSURES[exposureIndex].value * 1_000_000_000L)
+    val hint: String = when {
                         phase == RawPhase.Shooting -> "Keep the phone still. Frame ${taken + 1} of ${RAW_FRAMES[framesIndex].value}. Press the shutter to finish early"
                         phase == RawPhase.Done -> "Done"
                         !rawSupported -> "This camera does not offer RAW. Run the RAW capture test in More to check"
                         !limits.manualAvailable -> "This camera cannot set exposure by hand, so RAW stacking is not available"
                         else -> "Put the phone on a support. Takes about ${LapsePlan.durationText(total)}. Frames are averaged and saved as one DNG"
-                    },
+                    }
+    val inPreview = phase == RawPhase.Ready || phase == RawPhase.Shooting
+
+    Column(modifier = modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f).padding(top = 8.dp)) {
+                Text("RAW stack", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                if (!inPreview) Text(
+                    hint,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
@@ -279,7 +282,7 @@ private fun RawStackContent(
             previewError != null -> "Preview failed: $previewError"
             else -> message
         }
-        if (note != null) {
+        if (note != null && !inPreview) {
             Text(
                 note,
                 style = MaterialTheme.typography.bodySmall,
@@ -292,7 +295,8 @@ private fun RawStackContent(
         when (phase) {
             RawPhase.Ready, RawPhase.Shooting -> {
                 if (config != null) {
-                    Box(Modifier.weight(1f, fill = false).aspectRatio(config.aspect)) {
+                    PreviewFrame(Modifier.weight(1f, fill = false)) {
+                    Box(Modifier.align(Alignment.Center).aspectRatio(config.aspect)) {
                         AndroidView(
                             factory = { ctx ->
                                 TextureView(ctx).apply {
@@ -322,11 +326,15 @@ private fun RawStackContent(
                             }
                         }
                     }
-                }
-                if (phase == RawPhase.Ready) {
+                    FloatingInfo(listOf(hint, note), previewError != null)
+                    if (phase == RawPhase.Ready) {
+                        OptionsOverlay {
                     RawRow("Each frame", RAW_EXPOSURES, exposureIndex) { exposureIndex = it }
                     RawRow("ISO", RAW_ISOS, isoIndex) { isoIndex = it }
                     RawRow("Frames", RAW_FRAMES, framesIndex) { framesIndex = it }
+                }
+                    }
+                }
                 }
             }
             RawPhase.Done -> {

@@ -1177,9 +1177,8 @@ private fun AstroContent(
             }
         }
 
-        // Details sit right under the top bar.
-        Text(
-            when {
+        // Details float over the top left of the preview, one per line.
+        val infoLine: String = when {
                 !hasPermission -> "Camera permission is needed for the preview."
                 error != null -> "Preview failed: $error"
                 phase.isNotEmpty() -> phase
@@ -1188,19 +1187,14 @@ private fun AstroContent(
                 burst -> "Frame $frameIndex of $frameTotal · saved $savedCount"
                 status != null -> status.orEmpty()
                 else -> if (trails) trailsDetails else details
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = if (error != null) colors.error else colors.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
-        )
+            }
         if (!hasPermission) {
             Button(onClick = { permission.launch(Manifest.permission.CAMERA) }) { Text("Grant access") }
         }
 
         // Preview, with the open control's slider laid over its lower edge.
         if (config != null) {
-            Box(Modifier.weight(1f, fill = false).aspectRatio(config.aspect)) {
+            PreviewFrame(Modifier.weight(1f, fill = false)) {
                 AndroidView(
                     factory = { ctx ->
                         TextureView(ctx).apply {
@@ -1219,10 +1213,11 @@ private fun AstroContent(
                             }
                         }
                     },
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.align(Alignment.Center).aspectRatio(config.aspect),
                     update = { tv -> applyPreviewBoost(tv, settings.boost) },
                 )
                 GridOverlay(settings.grid)
+                FloatingInfo(listOf(infoLine), error != null, topPad = if (mode != Mode.Normal) 40.dp else 0.dp)
                 if (mode != Mode.Normal) {
                 BoostPill(settings.boost, Modifier.align(Alignment.TopEnd)) {
                     onSettings(settings.copy(boost = !settings.boost))
@@ -1235,8 +1230,9 @@ private fun AstroContent(
                     }
                 }
                 }
+                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
                 if (showPanel) {
-                    val at = Modifier.align(Alignment.BottomCenter)
+                    val at = Modifier
                     when (active) {
                         Control.Exposure -> SliderPanel(
                             "Exposure", exposureText, exposureFrac, { exposureFrac = it }, exposureSnaps,
@@ -1344,20 +1340,11 @@ private fun AstroContent(
                         )
                     }
                 }
-                if (countdown > 0) {
-                    Text(countdown.toString(), style = MaterialTheme.typography.displayLarge,
-                        color = colors.onBackground, modifier = Modifier.align(Alignment.Center))
-                }
-            }
-        } else {
-            Text("No usable preview size for this camera.", color = colors.error, modifier = Modifier.padding(20.dp))
-        }
-
         // One strip of settings. Each chip opens its slider over the preview.
         // Star trails mode swaps the last three for frames per shot, interval and duration.
         // NORMAL is a plain camera, so it has no strip.
         if (mode != Mode.Normal) Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.55f)).padding(horizontal = 8.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             fun open(c: Control) {
@@ -1389,6 +1376,16 @@ private fun AstroContent(
                 StripChip("STACK", StackPlan.short(settings.stackBatch), showPanel && active == Control.Stack,
                     !busy, Modifier.weight(1f)) { open(Control.Stack) }
             }
+        }
+
+                }
+                if (countdown > 0) {
+                    Text(countdown.toString(), style = MaterialTheme.typography.displayLarge,
+                        color = colors.onBackground, modifier = Modifier.align(Alignment.Center))
+                }
+            }
+        } else {
+            Text("No usable preview size for this camera.", color = colors.error, modifier = Modifier.padding(20.dp))
         }
 
         tabs()

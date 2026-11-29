@@ -419,6 +419,16 @@ private fun MilkyContent(
         }
     }
 
+    val hint: String = when (phase) {
+                        MilkyPhase.Ready -> if (canNight) "Put the phone on a support facing the Milky Way. Photos are taken at the longest time before stars smear, then the sky and the ground are joined"
+                        else "This camera cannot set exposure by hand, so Milky Way mode is not available"
+                        MilkyPhase.Capturing -> "Keep still. Photo ${minOf(taken + 1, wanted)} of $wanted"
+                        MilkyPhase.Merging -> "Working"
+                        MilkyPhase.Editing -> "Set where the sky ends and how strong it looks"
+                        MilkyPhase.Done -> "Done"
+                    }
+    val inPreview = phase == MilkyPhase.Ready || phase == MilkyPhase.Capturing
+
     Column(modifier = modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
@@ -426,15 +436,8 @@ private fun MilkyContent(
         ) {
             Column(Modifier.weight(1f).padding(top = 8.dp)) {
                 Text("Milky Way", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(
-                    when (phase) {
-                        MilkyPhase.Ready -> if (canNight) "Put the phone on a support facing the Milky Way. Photos are taken at the longest time before stars smear, then the sky and the ground are joined"
-                        else "This camera cannot set exposure by hand, so Milky Way mode is not available"
-                        MilkyPhase.Capturing -> "Keep still. Photo ${minOf(taken + 1, wanted)} of $wanted"
-                        MilkyPhase.Merging -> "Working"
-                        MilkyPhase.Editing -> "Set where the sky ends and how strong it looks"
-                        MilkyPhase.Done -> "Done"
-                    },
+                if (!inPreview) Text(
+                    hint,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
@@ -452,7 +455,7 @@ private fun MilkyContent(
             previewError != null -> "Preview failed: $previewError"
             else -> message
         }
-        if (note != null) {
+        if (note != null && !inPreview) {
             Text(
                 note,
                 style = MaterialTheme.typography.bodySmall,
@@ -465,7 +468,8 @@ private fun MilkyContent(
         when (phase) {
             MilkyPhase.Ready, MilkyPhase.Capturing -> {
                 if (config != null) {
-                    Box(Modifier.weight(1f, fill = false).aspectRatio(config.aspect)) {
+                    PreviewFrame(Modifier.weight(1f, fill = false)) {
+                    Box(Modifier.align(Alignment.Center).aspectRatio(config.aspect)) {
                         AndroidView(
                             factory = { ctx ->
                                 TextureView(ctx).apply {
@@ -493,8 +497,9 @@ private fun MilkyContent(
                             }
                         }
                     }
-                }
-                if (phase == MilkyPhase.Ready) {
+                    FloatingInfo(listOf(hint, note), previewError != null)
+                    if (phase == MilkyPhase.Ready) {
+                        OptionsOverlay {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -506,7 +511,7 @@ private fun MilkyContent(
                         }
                     }
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        modifier = Modifier.optionRow(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -516,7 +521,7 @@ private fun MilkyContent(
                         }
                     }
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        modifier = Modifier.optionRow(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -537,6 +542,9 @@ private fun MilkyContent(
                         style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                     )
+                }
+                    }
+                }
                 }
             }
             MilkyPhase.Merging -> {

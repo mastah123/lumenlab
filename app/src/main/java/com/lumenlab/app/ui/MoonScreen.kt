@@ -294,6 +294,15 @@ private fun MoonContent(
         }
     }
 
+    val hint: String = when (phase) {
+                        MoonPhase.Ready -> if (canMoon) "Aim at the Moon, lean the phone on something and choose its phase. The best photos are tracked, merged and sharpened"
+                        else "This camera cannot set exposure by hand, so Moon mode is not available"
+                        MoonPhase.Capturing -> "Keep still. Photo ${minOf(taken + 1, wanted)} of $wanted"
+                        MoonPhase.Merging -> "Merging the best photos"
+                        MoonPhase.Done -> "Done"
+                    }
+    val inPreview = phase == MoonPhase.Ready || phase == MoonPhase.Capturing
+
     Column(modifier = modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
@@ -301,14 +310,8 @@ private fun MoonContent(
         ) {
             Column(Modifier.weight(1f).padding(top = 8.dp)) {
                 Text("Moon", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(
-                    when (phase) {
-                        MoonPhase.Ready -> if (canMoon) "Aim at the Moon, lean the phone on something and choose its phase. The best photos are tracked, merged and sharpened"
-                        else "This camera cannot set exposure by hand, so Moon mode is not available"
-                        MoonPhase.Capturing -> "Keep still. Photo ${minOf(taken + 1, wanted)} of $wanted"
-                        MoonPhase.Merging -> "Merging the best photos"
-                        MoonPhase.Done -> "Done"
-                    },
+                if (!inPreview) Text(
+                    hint,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
@@ -326,7 +329,7 @@ private fun MoonContent(
             previewError != null -> "Preview failed: $previewError"
             else -> message
         }
-        if (note != null) {
+        if (note != null && !inPreview) {
             Text(
                 note,
                 style = MaterialTheme.typography.bodySmall,
@@ -339,7 +342,8 @@ private fun MoonContent(
         when (phase) {
             MoonPhase.Ready, MoonPhase.Capturing -> {
                 if (config != null) {
-                    Box(Modifier.weight(1f, fill = false).aspectRatio(config.aspect)) {
+                    PreviewFrame(Modifier.weight(1f, fill = false)) {
+                    Box(Modifier.align(Alignment.Center).aspectRatio(config.aspect)) {
                         AndroidView(
                             factory = { ctx ->
                                 TextureView(ctx).apply {
@@ -367,8 +371,9 @@ private fun MoonContent(
                             }
                         }
                     }
-                }
-                if (phase == MoonPhase.Ready) {
+                    FloatingInfo(listOf(hint, note), previewError != null)
+                    if (phase == MoonPhase.Ready) {
+                        OptionsOverlay {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -380,7 +385,7 @@ private fun MoonContent(
                         }
                     }
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        modifier = Modifier.optionRow(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -390,7 +395,7 @@ private fun MoonContent(
                         }
                     }
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        modifier = Modifier.optionRow(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -399,6 +404,9 @@ private fun MoonContent(
                             FilterChip(selected = evIndex == i, onClick = { evIndex = i }, label = { Text(e.label) })
                         }
                     }
+                }
+                    }
+                }
                 }
             }
             MoonPhase.Merging -> {

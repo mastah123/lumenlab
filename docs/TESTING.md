@@ -65,6 +65,7 @@ Not covered by automated tests: Camera2 capture, stacking, panorama and double e
 - [ ] LAPSE: a 2 s interval for 10 min makes an MP4 in Movies/Lumenlab that plays, with correct colours and no flicker
 - [ ] RAW: 8 frames of 4 s give a DNG in Pictures/Lumenlab/RAWSTACK that opens in a RAW editor, upright, with visibly less noise than one frame
 - [ ] MORE shows a grid of icons; each mode opens, shows as an extra yellow tab, and the tabs return to PHOTO, ASTRO, TRAILS, NIGHT and MORE
+- [ ] Every mode: the preview is the same size and place; details float top left, one per line; chips and sliders are over the bottom of the preview and nothing is hidden behind the tabs
 - [ ] Mode tabs scroll sideways and the selected tab stays in view after switching mode
 - [ ] MORE: Stacking Studio, Camera Tester, Phone Check, tests shortcut
 - [ ] Settings: night mode (red), temperature protection, storage options

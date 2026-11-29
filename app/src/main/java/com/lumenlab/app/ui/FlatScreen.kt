@@ -281,6 +281,14 @@ private fun FlatContent(
         }
     }
 
+    val hint: String = when (phase) {
+                        FlatPhase.Ready -> "Cover the lens with a white t-shirt or paper facing a bright light, or aim at an evenly lit white screen. Use the same camera and zoom as your night photos"
+                        FlatPhase.Capturing -> "Keep still. Photo ${minOf(taken + 1, FlatFrames.FRAMES)} of ${FlatFrames.FRAMES}"
+                        FlatPhase.Merging -> "Making the flat frame"
+                        FlatPhase.Done -> "Done"
+                    }
+    val inPreview = phase == FlatPhase.Ready || phase == FlatPhase.Capturing
+
     Column(modifier = modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
@@ -288,13 +296,8 @@ private fun FlatContent(
         ) {
             Column(Modifier.weight(1f).padding(top = 8.dp)) {
                 Text("Flat frame", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(
-                    when (phase) {
-                        FlatPhase.Ready -> "Cover the lens with a white t-shirt or paper facing a bright light, or aim at an evenly lit white screen. Use the same camera and zoom as your night photos"
-                        FlatPhase.Capturing -> "Keep still. Photo ${minOf(taken + 1, FlatFrames.FRAMES)} of ${FlatFrames.FRAMES}"
-                        FlatPhase.Merging -> "Making the flat frame"
-                        FlatPhase.Done -> "Done"
-                    },
+                if (!inPreview) Text(
+                    hint,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
@@ -312,7 +315,7 @@ private fun FlatContent(
             previewError != null -> "Preview failed: $previewError"
             else -> message
         }
-        if (note != null) {
+        if (note != null && !inPreview) {
             Text(
                 note,
                 style = MaterialTheme.typography.bodySmall,
@@ -325,7 +328,8 @@ private fun FlatContent(
         when (phase) {
             FlatPhase.Ready, FlatPhase.Capturing -> {
                 if (config != null) {
-                    Box(Modifier.weight(1f, fill = false).aspectRatio(config.aspect)) {
+                    PreviewFrame(Modifier.weight(1f, fill = false)) {
+                    Box(Modifier.align(Alignment.Center).aspectRatio(config.aspect)) {
                         AndroidView(
                             factory = { ctx ->
                                 TextureView(ctx).apply {
@@ -353,8 +357,9 @@ private fun FlatContent(
                             }
                         }
                     }
-                }
-                if (phase == FlatPhase.Ready) {
+                    FloatingInfo(listOf(hint, note), previewError != null)
+                    if (phase == FlatPhase.Ready) {
+                        OptionsOverlay {
                     val have = saved
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
@@ -371,6 +376,9 @@ private fun FlatContent(
                             TextButton(onClick = { FlatFrames.delete(context); saved = null }) { Text("Delete") }
                         }
                     }
+                }
+                    }
+                }
                 }
             }
             FlatPhase.Merging -> {

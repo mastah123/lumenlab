@@ -358,6 +358,15 @@ private fun MeteorContent(
         }
     }
 
+    val hint: String = when (phase) {
+                        MeteorPhase.Ready -> if (canMeteor) "Put the phone on a support, plugged in if you can, facing a clear sky. Only photos with a meteor, satellite or aeroplane streak are kept"
+                        else "This camera cannot set exposure by hand, so meteor watch is not available"
+                        MeteorPhase.Capturing -> "Watching. Keep the phone still. Press the shutter to stop"
+                        MeteorPhase.Merging -> "Finishing"
+                        MeteorPhase.Done -> "Done"
+                    }
+    val inPreview = phase == MeteorPhase.Ready || phase == MeteorPhase.Capturing
+
     Column(modifier = modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
@@ -365,14 +374,8 @@ private fun MeteorContent(
         ) {
             Column(Modifier.weight(1f).padding(top = 8.dp)) {
                 Text("Meteor watch", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(
-                    when (phase) {
-                        MeteorPhase.Ready -> if (canMeteor) "Put the phone on a support, plugged in if you can, facing a clear sky. Only photos with a meteor, satellite or aeroplane streak are kept"
-                        else "This camera cannot set exposure by hand, so meteor watch is not available"
-                        MeteorPhase.Capturing -> "Watching. Keep the phone still. Press the shutter to stop"
-                        MeteorPhase.Merging -> "Finishing"
-                        MeteorPhase.Done -> "Done"
-                    },
+                if (!inPreview) Text(
+                    hint,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
@@ -390,7 +393,7 @@ private fun MeteorContent(
             previewError != null -> "Preview failed: $previewError"
             else -> message
         }
-        if (note != null) {
+        if (note != null && !inPreview) {
             Text(
                 note,
                 style = MaterialTheme.typography.bodySmall,
@@ -403,7 +406,8 @@ private fun MeteorContent(
         when (phase) {
             MeteorPhase.Ready, MeteorPhase.Capturing -> {
                 if (config != null) {
-                    Box(Modifier.weight(1f, fill = false).aspectRatio(config.aspect)) {
+                    PreviewFrame(Modifier.weight(1f, fill = false)) {
+                    Box(Modifier.align(Alignment.Center).aspectRatio(config.aspect)) {
                         AndroidView(
                             factory = { ctx ->
                                 TextureView(ctx).apply {
@@ -447,10 +451,11 @@ private fun MeteorContent(
                             }
                         }
                     }
-                }
-                if (phase == MeteorPhase.Ready) {
+                    FloatingInfo(listOf(hint, note), previewError != null)
+                    if (phase == MeteorPhase.Ready) {
+                        OptionsOverlay {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        modifier = Modifier.optionRow(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -460,7 +465,7 @@ private fun MeteorContent(
                         }
                     }
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        modifier = Modifier.optionRow(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -470,7 +475,7 @@ private fun MeteorContent(
                         }
                     }
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        modifier = Modifier.optionRow(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -479,6 +484,9 @@ private fun MeteorContent(
                             FilterChip(selected = isoIndex == i, onClick = { isoIndex = i }, label = { Text("${it}") })
                         }
                     }
+                }
+                    }
+                }
                 }
             }
             MeteorPhase.Merging -> {

@@ -12,6 +12,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -144,3 +148,55 @@ internal fun TempChip(reading: ThermalReading, level: ThermalLevel, onClick: () 
             .padding(horizontal = 10.dp, vertical = 4.dp),
     )
 }
+
+/** Every camera screen shows its preview in a box of this shape, so the preview is the same size and place in every mode. */
+const val PREVIEW_ASPECT = 3f / 4f
+
+@Composable
+fun PreviewFrame(modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
+    androidx.compose.foundation.layout.Box(
+        modifier = modifier.fillMaxWidth().aspectRatio(PREVIEW_ASPECT).background(Color.Black),
+        content = content,
+    )
+}
+
+
+/** Details floating over the top left of the preview, one per line. Text with " · " in it is split into lines. */
+@Composable
+fun androidx.compose.foundation.layout.BoxScope.FloatingInfo(lines: List<String?>, error: Boolean = false, topPad: androidx.compose.ui.unit.Dp = 0.dp) {
+    val parts = lines.filterNotNull().flatMap { it.split(" · ") }.filter { it.isNotBlank() }
+    if (parts.isEmpty()) return
+    Column(
+        modifier = Modifier
+            .align(Alignment.TopStart)
+            .padding(start = 8.dp, end = 8.dp, bottom = 8.dp, top = 8.dp + topPad)
+            .widthIn(max = 240.dp)
+            .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp),
+    ) {
+        parts.forEach {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = if (error) MaterialTheme.colorScheme.error else Color.White)
+        }
+    }
+}
+
+
+/** Options (chips and sliders) laid over the bottom of the preview. */
+@Composable
+fun androidx.compose.foundation.layout.BoxScope.OptionsOverlay(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Column(
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .fillMaxWidth()
+            .background(Color.Black.copy(alpha = 0.55f))
+            .padding(vertical = 6.dp),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp),
+        content = content,
+    )
+}
+
+/** A row of chips that scrolls sideways when it is wider than the screen. */
+@Composable
+fun Modifier.optionRow(): Modifier =
+    this.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp)

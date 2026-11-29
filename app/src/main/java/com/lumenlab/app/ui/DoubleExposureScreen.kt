@@ -46,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -304,6 +305,13 @@ private fun DoubleContent(
         }
     }
 
+    val hint = when (step) {
+        Step.First -> "Step 1 of 2 · take the first photo"
+        Step.Second -> "Step 2 of 2 · line up the second photo with the ghost"
+        Step.Blend -> "Choose how the two photos blend"
+    }
+    val inPreview = step != Step.Blend
+
     Column(modifier = modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
@@ -311,12 +319,8 @@ private fun DoubleContent(
         ) {
             Column(Modifier.weight(1f).padding(top = 8.dp)) {
                 Text("Double exposure", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(
-                    when (step) {
-                        Step.First -> "Step 1 of 2 · take the first photo"
-                        Step.Second -> "Step 2 of 2 · line up the second photo with the ghost"
-                        Step.Blend -> "Choose how the two photos blend"
-                    },
+                if (!inPreview) Text(
+                    hint,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
@@ -332,7 +336,7 @@ private fun DoubleContent(
             previewError != null -> "Preview failed: $previewError"
             else -> message
         }
-        if (note != null) {
+        if (note != null && !inPreview) {
             Text(
                 note,
                 style = MaterialTheme.typography.bodySmall,
@@ -391,7 +395,8 @@ private fun DoubleContent(
         } else {
             // Live view, with the first photo as a ghost while lining up the second.
             if (config != null) {
-                Box(Modifier.weight(1f, fill = false).aspectRatio(config.aspect)) {
+                PreviewFrame(Modifier.weight(1f, fill = false)) {
+                Box(Modifier.align(Alignment.Center).aspectRatio(config.aspect)) {
                     AndroidView(
                         factory = { ctx ->
                             TextureView(ctx).apply {
@@ -420,19 +425,23 @@ private fun DoubleContent(
                         )
                     }
                 }
-            }
-            if (step == Step.Second) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("Ghost", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                    Slider(
-                        value = ghostAlpha,
-                        onValueChange = { ghostAlpha = it },
-                        valueRange = 0f..0.9f,
-                        modifier = Modifier.weight(1f).padding(start = 12.dp),
-                    )
+                FloatingInfo(listOf(hint, note), previewError != null)
+                if (step == Step.Second) {
+                    OptionsOverlay {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("Ghost", color = Color.White, style = MaterialTheme.typography.bodySmall)
+                            Slider(
+                                value = ghostAlpha,
+                                onValueChange = { ghostAlpha = it },
+                                valueRange = 0f..0.9f,
+                                modifier = Modifier.weight(1f).padding(start = 12.dp),
+                            )
+                        }
+                    }
+                }
                 }
             }
             tabs()

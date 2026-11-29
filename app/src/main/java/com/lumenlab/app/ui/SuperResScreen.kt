@@ -272,6 +272,14 @@ private fun SuperContent(
         }
     }
 
+    val hint: String = when (phase) {
+                        SuperPhase.Ready -> "Hold the phone in your hands, as still as you can. Do not use a tripod: the tiny shake is what adds detail"
+                        SuperPhase.Capturing -> "Hold still. Taking photo ${taken + 1} of $wanted"
+                        SuperPhase.Merging -> "Building the finer picture"
+                        SuperPhase.Done -> "Done"
+                    }
+    val inPreview = phase == SuperPhase.Ready || phase == SuperPhase.Capturing
+
     Column(modifier = modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
@@ -279,13 +287,8 @@ private fun SuperContent(
         ) {
             Column(Modifier.weight(1f).padding(top = 8.dp)) {
                 Text("Super resolution", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(
-                    when (phase) {
-                        SuperPhase.Ready -> "Hold the phone in your hands, as still as you can. Do not use a tripod: the tiny shake is what adds detail"
-                        SuperPhase.Capturing -> "Hold still. Taking photo ${taken + 1} of $wanted"
-                        SuperPhase.Merging -> "Building the finer picture"
-                        SuperPhase.Done -> "Done"
-                    },
+                if (!inPreview) Text(
+                    hint,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
@@ -303,7 +306,7 @@ private fun SuperContent(
             previewError != null -> "Preview failed: $previewError"
             else -> message
         }
-        if (note != null) {
+        if (note != null && !inPreview) {
             Text(
                 note,
                 style = MaterialTheme.typography.bodySmall,
@@ -316,7 +319,8 @@ private fun SuperContent(
         when (phase) {
             SuperPhase.Ready, SuperPhase.Capturing -> {
                 if (config != null) {
-                    Box(Modifier.weight(1f, fill = false).aspectRatio(config.aspect)) {
+                    PreviewFrame(Modifier.weight(1f, fill = false)) {
+                    Box(Modifier.align(Alignment.Center).aspectRatio(config.aspect)) {
                         AndroidView(
                             factory = { ctx ->
                                 TextureView(ctx).apply {
@@ -344,8 +348,9 @@ private fun SuperContent(
                             }
                         }
                     }
-                }
-                if (phase == SuperPhase.Ready) {
+                    FloatingInfo(listOf(hint, note), previewError != null)
+                    if (phase == SuperPhase.Ready) {
+                        OptionsOverlay {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -356,6 +361,9 @@ private fun SuperContent(
                             FilterChip(selected = wanted == n, onClick = { wanted = n }, label = { Text("$n") })
                         }
                     }
+                }
+                    }
+                }
                 }
             }
             SuperPhase.Merging -> {

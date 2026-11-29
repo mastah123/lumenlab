@@ -313,6 +313,15 @@ private fun HdrContent(
         }
     }
 
+    val hint: String = when (phase) {
+                        HdrPhase.Ready -> if (canHdr) "Put the phone on a support. Photos are taken darker and brighter, then blended so shadows and highlights keep detail"
+                        else "This camera cannot set exposure by hand, so HDR is not available"
+                        HdrPhase.Capturing -> "Keep still. Photo ${minOf(taken + 1, wanted)} of $wanted"
+                        HdrPhase.Merging -> "Blending the photos"
+                        HdrPhase.Done -> "Done"
+                    }
+    val inPreview = phase == HdrPhase.Ready || phase == HdrPhase.Capturing
+
     Column(modifier = modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
@@ -320,14 +329,8 @@ private fun HdrContent(
         ) {
             Column(Modifier.weight(1f).padding(top = 8.dp)) {
                 Text("HDR", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(
-                    when (phase) {
-                        HdrPhase.Ready -> if (canHdr) "Put the phone on a support. Photos are taken darker and brighter, then blended so shadows and highlights keep detail"
-                        else "This camera cannot set exposure by hand, so HDR is not available"
-                        HdrPhase.Capturing -> "Keep still. Photo ${minOf(taken + 1, wanted)} of $wanted"
-                        HdrPhase.Merging -> "Blending the photos"
-                        HdrPhase.Done -> "Done"
-                    },
+                if (!inPreview) Text(
+                    hint,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
@@ -345,7 +348,7 @@ private fun HdrContent(
             previewError != null -> "Preview failed: $previewError"
             else -> message
         }
-        if (note != null) {
+        if (note != null && !inPreview) {
             Text(
                 note,
                 style = MaterialTheme.typography.bodySmall,
@@ -358,7 +361,8 @@ private fun HdrContent(
         when (phase) {
             HdrPhase.Ready, HdrPhase.Capturing -> {
                 if (config != null) {
-                    Box(Modifier.weight(1f, fill = false).aspectRatio(config.aspect)) {
+                    PreviewFrame(Modifier.weight(1f, fill = false)) {
+                    Box(Modifier.align(Alignment.Center).aspectRatio(config.aspect)) {
                         AndroidView(
                             factory = { ctx ->
                                 TextureView(ctx).apply {
@@ -386,8 +390,9 @@ private fun HdrContent(
                             }
                         }
                     }
-                }
-                if (phase == HdrPhase.Ready) {
+                    FloatingInfo(listOf(hint, note), previewError != null)
+                    if (phase == HdrPhase.Ready) {
+                        OptionsOverlay {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -399,7 +404,7 @@ private fun HdrContent(
                         }
                     }
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        modifier = Modifier.optionRow(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -408,6 +413,9 @@ private fun HdrContent(
                             FilterChip(selected = stepIndex == i, onClick = { stepIndex = i }, label = { Text(s.label) })
                         }
                     }
+                }
+                    }
+                }
                 }
             }
             HdrPhase.Merging -> {
