@@ -34,8 +34,8 @@ Not covered by automated tests: Camera2 capture, stacking, panorama and double e
 
 ## Manual checklist (on a phone)
 
-- [ ] Install, camera permission prompt appears, camera opens on NORMAL
-- [ ] NORMAL: shutter saves one photo; flash, timer and grid icons work
+- [ ] Install, camera permission prompt appears, camera opens on PHOTO
+- [ ] PHOTO: shutter saves one photo; flash, timer and grid icons work
 - [ ] ASTRO: exposure, ISO and focus sliders change the preview; burst saves a session folder; dark frame capture; auto stack
 - [ ] ASTRO EXP panel: hint shows "Stars stay sharp up to about ..."; the Stars button moves the slider to that time (or the phone's limit)
 - [ ] ASTRO FOCUS panel: Sharpness bar moves when you change focus on a bright light; Best appears near the peak; Reset works; the bar stops updating when the panel closes
@@ -64,6 +64,7 @@ Not covered by automated tests: Camera2 capture, stacking, panorama and double e
 - [ ] FLAT: cover the lens with a white shirt facing a light; shutter takes 16 photos with a progress bar; the flat is saved and the screen says so; a dark cloth or a bright light directly in the lens is refused with a message; Delete removes it. Then stack a night session with and without "Correct vignetting and dust" (Settings, Stacking): corners are brighter and dust specks are gone with it on; with no flat nothing changes; a flat made with another camera is not used in ASTRO
 - [ ] LAPSE: a 2 s interval for 10 min makes an MP4 in Movies/Lumenlab that plays, with correct colours and no flicker
 - [ ] RAW: 8 frames of 4 s give a DNG in Pictures/Lumenlab/RAWSTACK that opens in a RAW editor, upright, with visibly less noise than one frame
+- [ ] MORE shows a grid of icons; each mode opens, shows as an extra yellow tab, and the tabs return to PHOTO, ASTRO, TRAILS, NIGHT and MORE
 - [ ] Mode tabs scroll sideways and the selected tab stays in view after switching mode
 - [ ] MORE: Stacking Studio, Camera Tester, Phone Check, tests shortcut
 - [ ] Settings: night mode (red), temperature protection, storage options

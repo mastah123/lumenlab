@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-11-29
+
+### Changed
+- The camera now looks like a phone camera app: pure black background, white text and shutter, yellow selected tab, bold tab labels without underlines.
+- The tab row holds PHOTO (was NORMAL), ASTRO, TRAILS, NIGHT and MORE. The other modes moved into MORE.
+- MORE is now a grid of icons with labels for the other modes and the tools. A mode opened from it appears as an extra tab while in use. The Phone check card stays below the grid.
+
+### Known limits
+- Screens were not redesigned one by one: the top bar and option chips keep their earlier layout. The flip-camera button and thumbnail on every screen are not added. Not yet seen on a real phone.
+
 ## [0.38.0] - 2026-11-28
 
 ### Added

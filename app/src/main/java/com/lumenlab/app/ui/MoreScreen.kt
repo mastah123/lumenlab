@@ -11,6 +11,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Brightness3
+import androidx.compose.material.icons.filled.Brush
+import androidx.compose.material.icons.filled.CenterFocusStrong
+import androidx.compose.material.icons.filled.FilterNone
+import androidx.compose.material.icons.filled.HdrOn
+import androidx.compose.material.icons.filled.Panorama
+import androidx.compose.material.icons.filled.RawOn
+import androidx.compose.material.icons.filled.Timelapse
+import androidx.compose.material.icons.filled.Tonality
+import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.PhotoCamera
@@ -52,7 +65,7 @@ import com.lumenlab.app.camera.describe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** The MORE tab: manual stacking, the camera tester, the phone check and settings. */
+/** The MORE tab: a grid of the other camera modes and the tools, like a phone camera's MORE page, then the phone check. */
 @Composable
 fun MoreScreen(
     cameras: List<CameraInfo>,
@@ -64,6 +77,7 @@ fun MoreScreen(
     onOpenPlanner: () -> Unit,
     onOpenSky: () -> Unit,
     onOpenSettings: () -> Unit,
+    onMode: (Mode) -> Unit,
     tabs: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -102,20 +116,47 @@ fun MoreScreen(
                     }
                 }
 
-                Tile(Icons.Filled.PhotoLibrary, "Gallery", "Your photos, stacks, panoramas and burst frames",
-                    Modifier.fillMaxWidth(), cardColors, onOpenGallery)
-                Tile(
-                    Icons.Filled.Layers, "Stacking Studio",
-                    if (captures == 0) "Stack saved frames by hand. No captures yet" else
-                        "Stack saved frames by hand. $captures capture${if (captures == 1) "" else "s"} ready",
-                    Modifier.fillMaxWidth(), cardColors, onOpenStack,
+                val items = listOf(
+                    GridItem(Icons.Filled.Panorama, "PANO") { onMode(Mode.Pano) },
+                    GridItem(Icons.Filled.FilterNone, "DOUBLE") { onMode(Mode.DoubleExp) },
+                    GridItem(Icons.Filled.ZoomIn, "SUPER") { onMode(Mode.Super) },
+                    GridItem(Icons.Filled.CenterFocusStrong, "FOCUS") { onMode(Mode.Focus) },
+                    GridItem(Icons.Filled.HdrOn, "HDR") { onMode(Mode.Hdr) },
+                    GridItem(Icons.Filled.Brightness3, "MOON") { onMode(Mode.Moon) },
+                    GridItem(Icons.Filled.Brush, "PAINT") { onMode(Mode.Paint) },
+                    GridItem(Icons.Filled.AutoAwesome, "MILKY WAY") { onMode(Mode.Milky) },
+                    GridItem(Icons.Filled.Bolt, "METEOR") { onMode(Mode.Meteor) },
+                    GridItem(Icons.Filled.Tonality, "FLAT FRAMES") { onMode(Mode.Flat) },
+                    GridItem(Icons.Filled.Timelapse, "TIME-LAPSE") { onMode(Mode.Lapse) },
+                    GridItem(Icons.Filled.RawOn, "RAW STACK") { onMode(Mode.RawStack) },
+                    GridItem(Icons.Filled.PhotoLibrary, "GALLERY", onOpenGallery),
+                    GridItem(Icons.Filled.Layers, if (captures == 0) "STUDIO" else "STUDIO ($captures)", onOpenStack),
+                    GridItem(Icons.Filled.NightsStay, "MOON AND SKY", onOpenSky),
+                    GridItem(Icons.Filled.Schedule, "PLANNER", onOpenPlanner),
+                    GridItem(Icons.Filled.PhotoCamera, "TESTER", onOpenTester),
+                    GridItem(Icons.Filled.Settings, "SETTINGS", onOpenSettings),
                 )
-                Tile(Icons.Filled.NightsStay, "Moon and sky", "Moon phase, moonrise, moonset and the dark hours for your place",
-                    Modifier.fillMaxWidth(), cardColors, onOpenSky)
-                Tile(Icons.Filled.Schedule, "Session planner", "How many frames, how long, and whether storage and battery will last",
-                    Modifier.fillMaxWidth(), cardColors, onOpenPlanner)
-                Tile(Icons.Filled.PhotoCamera, "Camera Tester", "Every camera, its limits and what it can really do",
-                    Modifier.fillMaxWidth(), cardColors, onOpenTester)
+                items.chunked(3).forEach { row ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+                        row.forEach { item ->
+                            Column(
+                                modifier = Modifier.weight(1f).clickable(onClick = item.onClick).padding(vertical = 6.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(item.icon, null, tint = colors.onBackground, modifier = Modifier.size(34.dp))
+                                Text(
+                                    item.label,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    textAlign = TextAlign.Center,
+                                    color = colors.onBackground,
+                                )
+                            }
+                        }
+                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
 
                 Card(modifier = Modifier.fillMaxWidth(), colors = cardColors) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -137,25 +178,7 @@ fun MoreScreen(
     }
 }
 
-@Composable
-private fun Tile(
-    icon: ImageVector,
-    title: String,
-    status: String,
-    modifier: Modifier,
-    cardColors: CardColors,
-    onClick: () -> Unit,
-) {
-    Card(modifier = modifier.clickable(onClick = onClick), colors = cardColors) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-}
+private class GridItem(val icon: ImageVector, val label: String, val onClick: () -> Unit)
 
 @Composable
 private fun StatusRow(label: String, value: String) {

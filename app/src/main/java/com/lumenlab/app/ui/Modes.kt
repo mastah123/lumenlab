@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
 
 /** The camera's modes, shown as tabs like a phone camera. MORE holds the tools instead of a camera. */
 enum class Mode(val label: String) {
-    Normal("NORMAL"),
+    Normal("PHOTO"),
     Astro("ASTRO"),
     Trails("TRAILS"),
     DoubleExp("DOUBLE"),
@@ -45,7 +45,10 @@ enum class Mode(val label: String) {
     Flat("FLAT"),
     Lapse("LAPSE"),
     RawStack("RAW"),
-    More("MORE"),
+    More("MORE");
+
+    /** Whether the mode has its own tab. The others are opened from the MORE grid and appear as a tab while in use. */
+    val onBar: Boolean get() = this == Normal || this == Astro || this == Trails || this == Night || this == More
 }
 
 /** Remembers where the tabs were scrolled to, because each mode has its own screen and its own copy of the tabs. */
@@ -65,11 +68,12 @@ fun ModeTabs(mode: Mode, onMode: (Mode) -> Unit, enabled: Boolean = true) {
         modifier = Modifier.fillMaxWidth().horizontalScroll(scroll).padding(horizontal = 4.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Mode.values().forEach { m ->
+        val shown = Mode.values().filter { it.onBar || it == mode }
+        shown.forEach { m ->
             val selected = m == mode
             Column(
                 modifier = Modifier
-                    .widthIn(min = 56.dp)
+                    .widthIn(min = 64.dp)
                     .onGloballyPositioned { offsets[m] = it.positionInParent().x.toInt() }
                     .clickable(enabled = enabled) { onMode(m) }
                     .padding(horizontal = 10.dp, vertical = 6.dp),
@@ -77,15 +81,11 @@ fun ModeTabs(mode: Mode, onMode: (Mode) -> Unit, enabled: Boolean = true) {
             ) {
                 Text(
                     m.label,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     softWrap = false,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                    color = if (selected) colors.primary else if (enabled) colors.onSurfaceVariant else colors.outline,
-                )
-                Box(
-                    Modifier.padding(top = 3.dp).width(18.dp).height(2.dp)
-                        .background(if (selected) colors.primary else colors.background)
+                    fontWeight = FontWeight.Bold,
+                    color = if (selected) colors.primary else if (enabled) colors.onBackground else colors.outline,
                 )
             }
         }

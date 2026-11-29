@@ -116,6 +116,7 @@ private fun LumenlabApp() {
                         onOpenPlanner = { screen = Screen.Planner },
                         onOpenSky = { screen = Screen.Sky },
                         onOpenSettings = { screen = Screen.Settings },
+                        onMode = { mode = it },
                         tabs = tabs,
                     )
                     Mode.DoubleExp -> DoubleExposureScreen(
