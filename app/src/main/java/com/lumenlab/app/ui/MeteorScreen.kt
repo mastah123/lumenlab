@@ -453,38 +453,11 @@ private fun MeteorContent(
                     }
                     FloatingInfo(listOf(hint, note), previewError != null)
                     if (phase == MeteorPhase.Ready) {
-                        OptionsOverlay {
-                    Row(
-                        modifier = Modifier.optionRow(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("Watch for", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                        WATCH_LENGTHS.forEachIndexed { i, it ->
-                            FilterChip(selected = lengthIndex == i, onClick = { lengthIndex = i }, label = { Text(it.label) })
-                        }
-                    }
-                    Row(
-                        modifier = Modifier.optionRow(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("Each photo", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                        WATCH_EXPOSURES.forEachIndexed { i, it ->
-                            FilterChip(selected = expIndex == i, onClick = { expIndex = i }, label = { Text(it.label) })
-                        }
-                    }
-                    Row(
-                        modifier = Modifier.optionRow(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("ISO", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                        WATCH_ISOS.forEachIndexed { i, it ->
-                            FilterChip(selected = isoIndex == i, onClick = { isoIndex = i }, label = { Text("${it}") })
-                        }
-                    }
-                }
+                        OptionStrip(listOf(
+                            StripOption("Watch for", WATCH_LENGTHS.map { it -> it.label }, lengthIndex, onPick = { lengthIndex = it }),
+                            StripOption("Each photo", WATCH_EXPOSURES.map { it -> it.label }, expIndex, onPick = { expIndex = it }),
+                            StripOption("ISO", WATCH_ISOS.map { it -> "${it}" }, isoIndex, onPick = { isoIndex = it }),
+                        ))
                     }
                 }
                 }

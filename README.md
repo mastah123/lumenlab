@@ -10,7 +10,7 @@ Lumenlab does not assume every phone is the same. It inspects the device through
 
 ## Status
 
-Version 0.40.0 covers **Stages 1 to 5**, plus camera modes (NORMAL, ASTRO, TRAILS, DOUBLE, PANO, SUPER, FOCUS, HDR, NIGHT, MOON, PAINT, MILKY, METEOR, FLAT, LAPSE, RAW and MORE), a **Stacking Studio**, automatic stacking while capturing, storage-saving options and temperature protection. Earlier stages: capability detection, an experimental **long exposure probe**, a live preview with manual controls, and multi-frame capture with a self-timer. A **RAW capture test** checks whether the phone really supports RAW.
+Version 0.41.0 covers **Stages 1 to 5**, plus camera modes (NORMAL, ASTRO, TRAILS, DOUBLE, PANO, SUPER, FOCUS, HDR, NIGHT, MOON, PAINT, MILKY, METEOR, FLAT, LAPSE, RAW and MORE), a **Stacking Studio**, automatic stacking while capturing, storage-saving options and temperature protection. Earlier stages: capability detection, an experimental **long exposure probe**, a live preview with manual controls, and multi-frame capture with a self-timer. A **RAW capture test** checks whether the phone really supports RAW.
 
 | Stage | Scope | State |
 |-------|-------|-------|
@@ -115,3 +115,4 @@ See [CHANGELOG.md](CHANGELOG.md). This project follows [Semantic Versioning](htt
 - **Timelapse (LAPSE):** a photo every 2 to 60 seconds, joined into an H.264 MP4 saved to Movies/Lumenlab, with optional locked exposure and flicker smoothing. Videos are not listed in the in-app Gallery yet.
 - **RAW stack (RAW):** takes 4 to 32 RAW frames with fixed settings, averages them without losing the sensor data (the highest and lowest value per pixel are dropped from four frames up) and saves one DNG to Pictures/Lumenlab/RAWSTACK. Frames are not aligned, so use a tripod and short frames.
 - Every camera screen shows the preview in the same 3:4 box. Details (mode hints, exposure, ISO, size) float over its top left, one per line, and the option chips and sliders sit over its bottom.
+- Every mode with settings uses the same strip as ASTRO: one chip per setting along the bottom of the preview. Tapping a chip opens its slider over the preview, so the preview never changes size.

@@ -375,36 +375,10 @@ private fun FocusContent(
                     }
                     FloatingInfo(listOf(hint, note), previewError != null)
                     if (phase == FocusPhase.Ready) {
-                        OptionsOverlay {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("Photos", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                        FRAME_CHOICES.forEach { n ->
-                            FilterChip(selected = wanted == n, onClick = { wanted = n }, label = { Text("$n") })
-                        }
-                    }
-                    Row(
-                        modifier = Modifier.optionRow(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("Range", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                        FOCUS_RANGES.forEachIndexed { i, r ->
-                            FilterChip(selected = rangeIndex == i, onClick = { rangeIndex = i }, label = { Text(r.label) })
-                        }
-                    }
-                    if (canFocus) {
-                        Text(
-                            "Focus from ${distanceText(limits.minFocusDiopters)} to " +
-                                distanceText(limits.minFocusDiopters * FOCUS_RANGES[rangeIndex].endFraction),
-                            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
-                        )
-                    }
-                }
+                        OptionStrip(listOf(
+                            StripOption("Photos", FRAME_CHOICES.map { "$it" }, FRAME_CHOICES.indexOf(wanted).coerceAtLeast(0), onPick = { wanted = FRAME_CHOICES[it] }),
+                            StripOption("Range", FOCUS_RANGES.map { r -> r.label }, rangeIndex, hint = if (canFocus) "Focus from ${distanceText(limits.minFocusDiopters)} to " + distanceText(limits.minFocusDiopters * FOCUS_RANGES[rangeIndex].endFraction) else "", onPick = { rangeIndex = it }),
+                        ))
                     }
                 }
                 }

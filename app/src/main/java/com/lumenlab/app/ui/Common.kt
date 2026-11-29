@@ -27,6 +27,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -200,3 +202,49 @@ fun androidx.compose.foundation.layout.BoxScope.OptionsOverlay(content: @Composa
 @Composable
 fun Modifier.optionRow(): Modifier =
     this.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp)
+
+/** One setting for the strip over the preview: a name, its possible values, the chosen one and what to do when it changes. */
+class StripOption(
+    val label: String,
+    val choices: List<String>,
+    val index: Int,
+    val enabled: Boolean = true,
+    val hint: String = "",
+    val onPick: (Int) -> Unit,
+)
+
+/**
+ * The same strip every mode uses: one chip per setting along the bottom of the preview. Tapping a chip opens its slider
+ * above the strip, over the preview, so the preview never changes size.
+ */
+@Composable
+fun androidx.compose.foundation.layout.BoxScope.OptionStrip(options: List<StripOption>) {
+    var open by remember { mutableStateOf(-1) }
+    Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+        val o = options.getOrNull(open)
+        if (o != null && o.choices.isNotEmpty()) {
+            val n = o.choices.size
+            val at = o.index.coerceIn(0, n - 1)
+            val snaps = o.choices.mapIndexed { i, c -> Snap(if (n <= 1) 0f else i.toFloat() / (n - 1), c) }
+            SliderPanel(
+                o.label, o.choices[at], if (n <= 1) 0f else at.toFloat() / (n - 1),
+                { f -> o.onPick((f * (n - 1)).let { Math.round(it) }.coerceIn(0, n - 1)) },
+                snaps, o.hint, Modifier,
+            )
+        }
+        val scroll = options.size > 4
+        Row(
+            modifier = Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.55f))
+                .let { if (scroll) it.horizontalScroll(rememberScrollState()) else it }
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+        ) {
+            options.forEachIndexed { i, opt ->
+                StripChip(
+                    opt.label.uppercase(Locale.US), opt.choices.getOrElse(opt.index) { "" }, open == i, opt.enabled,
+                    if (scroll) Modifier.width(84.dp) else Modifier.weight(1f),
+                ) { open = if (open == i) -1 else i }
+            }
+        }
+    }
+}

@@ -373,38 +373,11 @@ private fun MoonContent(
                     }
                     FloatingInfo(listOf(hint, note), previewError != null)
                     if (phase == MoonPhase.Ready) {
-                        OptionsOverlay {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("Photos", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                        COUNT_CHOICES.forEach { n ->
-                            FilterChip(selected = wanted == n, onClick = { wanted = n }, label = { Text("$n") })
-                        }
-                    }
-                    Row(
-                        modifier = Modifier.optionRow(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("Phase", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                        MoonModel.PHASES.forEachIndexed { i, p ->
-                            FilterChip(selected = phaseIndex == i, onClick = { phaseIndex = i }, label = { Text(p.label) })
-                        }
-                    }
-                    Row(
-                        modifier = Modifier.optionRow(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("Brightness", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                        MOON_EVS.forEachIndexed { i, e ->
-                            FilterChip(selected = evIndex == i, onClick = { evIndex = i }, label = { Text(e.label) })
-                        }
-                    }
-                }
+                        OptionStrip(listOf(
+                            StripOption("Photos", COUNT_CHOICES.map { "$it" }, COUNT_CHOICES.indexOf(wanted).coerceAtLeast(0), onPick = { wanted = COUNT_CHOICES[it] }),
+                            StripOption("Phase", MoonModel.PHASES.map { p -> p.label }, phaseIndex, onPick = { phaseIndex = it }),
+                            StripOption("Brightness", MOON_EVS.map { e -> e.label }, evIndex, onPick = { evIndex = it }),
+                        ))
                     }
                 }
                 }

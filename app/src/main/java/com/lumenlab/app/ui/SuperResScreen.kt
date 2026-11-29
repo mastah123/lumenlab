@@ -350,18 +350,9 @@ private fun SuperContent(
                     }
                     FloatingInfo(listOf(hint, note), previewError != null)
                     if (phase == SuperPhase.Ready) {
-                        OptionsOverlay {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("Photos", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                        FRAME_CHOICES.forEach { n ->
-                            FilterChip(selected = wanted == n, onClick = { wanted = n }, label = { Text("$n") })
-                        }
-                    }
-                }
+                        OptionStrip(listOf(
+                            StripOption("Photos", FRAME_CHOICES.map { "$it" }, FRAME_CHOICES.indexOf(wanted).coerceAtLeast(0), onPick = { wanted = FRAME_CHOICES[it] }),
+                        ))
                     }
                 }
                 }

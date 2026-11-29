@@ -386,28 +386,10 @@ private fun NightContent(
                     }
                     FloatingInfo(listOf(hint, note), previewError != null)
                     if (phase == NightPhase.Ready) {
-                        OptionsOverlay {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("Photos", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                        COUNT_CHOICES.forEach { n ->
-                            FilterChip(selected = wanted == n, onClick = { wanted = n }, label = { Text("$n") })
-                        }
-                    }
-                    Row(
-                        modifier = Modifier.optionRow(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("Shutter", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                        SHUTTER_CAPS.forEachIndexed { i, c ->
-                            FilterChip(selected = capIndex == i, onClick = { capIndex = i }, label = { Text(c.label) })
-                        }
-                    }
-                }
+                        OptionStrip(listOf(
+                            StripOption("Photos", COUNT_CHOICES.map { "$it" }, COUNT_CHOICES.indexOf(wanted).coerceAtLeast(0), onPick = { wanted = COUNT_CHOICES[it] }),
+                            StripOption("Shutter", SHUTTER_CAPS.map { c -> c.label }, capIndex, onPick = { capIndex = it }),
+                        ))
                     }
                 }
                 }

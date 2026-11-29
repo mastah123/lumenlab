@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-11-29
+
+### Changed
+- FOCUS, HDR, NIGHT, MOON, MILKY, METEOR, SUPER, LAPSE, RAW and DOUBLE now use the same settings strip as ASTRO and TRAILS: one chip per setting, and tapping it opens a slider over the preview. The rows of chips are gone.
+- The slider for a setting with a few fixed values (for example photo count or exposure time) steps between those values.
+- The Milky Way core time, the focus range distances, and the Lapse exposure and flicker notes show under the open slider.
+- Lapse's strip scrolls sideways because it has six settings.
+
+### Known limits
+- FLAT keeps its one-line status bar (saved flat frame and Delete) because it has no settings. Untested on a phone.
+
 ## [0.40.0] - 2026-11-29
 
 ### Changed

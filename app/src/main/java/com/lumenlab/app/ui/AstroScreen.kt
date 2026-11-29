@@ -1484,7 +1484,7 @@ private fun AstroContent(
 }
 
 @Composable
-private fun SliderPanel(
+internal fun SliderPanel(
     title: String,
     valueText: String,
     frac: Float,
@@ -1514,7 +1514,7 @@ private fun SliderPanel(
 }
 
 @Composable
-private fun StripChip(
+internal fun StripChip(
     label: String,
     value: String,
     selected: Boolean,

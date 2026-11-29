@@ -427,20 +427,13 @@ private fun DoubleContent(
                 }
                 FloatingInfo(listOf(hint, note), previewError != null)
                 if (step == Step.Second) {
-                    OptionsOverlay {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text("Ghost", color = Color.White, style = MaterialTheme.typography.bodySmall)
-                            Slider(
-                                value = ghostAlpha,
-                                onValueChange = { ghostAlpha = it },
-                                valueRange = 0f..0.9f,
-                                modifier = Modifier.weight(1f).padding(start = 12.dp),
-                            )
-                        }
-                    }
+                    OptionStrip(listOf(
+                        StripOption(
+                            "Ghost", (1..9).map { "${it * 10}%" }, (Math.round(ghostAlpha * 10) - 1).coerceIn(0, 8),
+                            hint = "How strongly the first photo shows over the live view",
+                            onPick = { ghostAlpha = (it + 1) / 10f },
+                        ),
+                    ))
                 }
                 }
             }

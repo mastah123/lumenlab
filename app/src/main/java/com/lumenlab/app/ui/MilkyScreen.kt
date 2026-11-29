@@ -499,50 +499,19 @@ private fun MilkyContent(
                     }
                     FloatingInfo(listOf(hint, note), previewError != null)
                     if (phase == MilkyPhase.Ready) {
-                        OptionsOverlay {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("Photos", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                        COUNT_CHOICES.forEach { n ->
-                            FilterChip(selected = wanted == n, onClick = { wanted = n }, label = { Text("$n") })
-                        }
-                    }
-                    Row(
-                        modifier = Modifier.optionRow(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("Exposure", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                        MILKY_EXPOSURES.forEachIndexed { i, it ->
-                            FilterChip(selected = expIndex == i, onClick = { expIndex = i }, label = { Text(it.label) })
-                        }
-                    }
-                    Row(
-                        modifier = Modifier.optionRow(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("ISO", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                        MILKY_ISOS.forEachIndexed { i, it ->
-                            FilterChip(selected = isoIndex == i, onClick = { isoIndex = i }, label = { Text("${it}") })
-                        }
-                    }
-                    val win = coreWindow
-                    Text(
-                        when {
+                        val win = coreWindow
+                        val coreText: String = when {
                             place == null -> "Set your position in MORE, Moon and sky, to see when the core of the Milky Way is up."
                             win == null -> "The core of the Milky Way is not up in the dark in the next 36 hours at your place."
                             else -> "Core up and dark: ${TIME_FORMAT.format(Date(win.startMs))} to ${TIME_FORMAT.format(Date(win.endMs))}, highest " +
                                 "${MilkyWay.clampAltitude(win.peakAltitude)}° to the ${MilkyWay.compass(win.peakAzimuth)}" +
                                 if (win.moonless) "; the Moon is down." else "; the Moon is up for part of it."
-                        },
-                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                    )
-                }
+                        }
+OptionStrip(listOf(
+                            StripOption("Photos", COUNT_CHOICES.map { "$it" }, COUNT_CHOICES.indexOf(wanted).coerceAtLeast(0), hint = coreText, onPick = { wanted = COUNT_CHOICES[it] }),
+                            StripOption("Exposure", MILKY_EXPOSURES.map { it -> it.label }, expIndex, hint = coreText, onPick = { expIndex = it }),
+                            StripOption("ISO", MILKY_ISOS.map { it -> "${it}" }, isoIndex, hint = coreText, onPick = { isoIndex = it }),
+                        ))
                     }
                 }
                 }

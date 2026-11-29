@@ -128,24 +128,7 @@ fun LapseScreen(
     }
 }
 
-@Composable
-private fun LapseRow(label: String, choices: List<Choice>, selected: Int, onPick: (Int) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).horizontalScrollCompat(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-        choices.forEachIndexed { i, c ->
-            FilterChip(selected = selected == i, onClick = { onPick(i) }, label = { Text(c.label) })
-        }
-    }
-}
 
-@Composable
-private fun Modifier.horizontalScrollCompat(): Modifier =
-    this.then(Modifier.horizontalScroll(rememberScrollState()))
 
 @Composable
 private fun LapseContent(
@@ -400,27 +383,23 @@ private fun LapseContent(
                     }
                     FloatingInfo(listOf(hint, note), previewError != null)
                     if (phase == LapsePhase.Ready) {
-                        OptionsOverlay {
-                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        LapseRow("Photo every", INTERVALS, intervalIndex) { intervalIndex = it }
-                        LapseRow("Shoot for", DURATIONS, durationIndex) { durationIndex = it }
-                        LapseRow("Video fps", FPS, fpsIndex) { fpsIndex = it }
-                        LapseRow("Video size", SIZES, sizeIndex) { sizeIndex = it }
-                        Row(
-                            modifier = Modifier.optionRow(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text("Options", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                            FilterChip(
-                                selected = fixedExposure && limits.manualAvailable,
-                                onClick = { if (limits.manualAvailable) fixedExposure = !fixedExposure },
-                                label = { Text("Lock exposure") },
-                            )
-                            FilterChip(selected = deflicker, onClick = { deflicker = !deflicker }, label = { Text("Smooth flicker") })
-                        }
-                    }
-                }
+                        OptionStrip(listOf(
+                        StripOption("Every", INTERVALS.map { it.label }, intervalIndex, onPick = { intervalIndex = it }),
+                        StripOption("For", DURATIONS.map { it.label }, durationIndex, onPick = { durationIndex = it }),
+                        StripOption("FPS", FPS.map { it.label }, fpsIndex, onPick = { fpsIndex = it }),
+                        StripOption("Size", SIZES.map { it.label }, sizeIndex, onPick = { sizeIndex = it }),
+                        StripOption(
+                            "Exposure", listOf("Auto", "Locked"), if (fixedExposure && limits.manualAvailable) 1 else 0,
+                            enabled = limits.manualAvailable,
+                            hint = "Locked keeps the brightness the camera chose at the start",
+                            onPick = { fixedExposure = it == 1 && limits.manualAvailable },
+                        ),
+                        StripOption(
+                            "Flicker", listOf("Off", "Smooth"), if (deflicker) 1 else 0,
+                            hint = "Smooth evens out brightness jumps between frames",
+                            onPick = { deflicker = it == 1 },
+                        ),
+                    ))
                     }
                 }
                 }

@@ -124,20 +124,7 @@ fun RawStackScreen(
     }
 }
 
-@Composable
-private fun RawRow(label: String, choices: List<RawChoice>, selected: Int, onPick: (Int) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-        choices.forEachIndexed { i, c ->
-            FilterChip(selected = selected == i, onClick = { onPick(i) }, label = { Text(c.label) })
-        }
-    }
-}
+
 
 @Composable
 private fun RawStackContent(
@@ -328,11 +315,11 @@ private fun RawStackContent(
                     }
                     FloatingInfo(listOf(hint, note), previewError != null)
                     if (phase == RawPhase.Ready) {
-                        OptionsOverlay {
-                    RawRow("Each frame", RAW_EXPOSURES, exposureIndex) { exposureIndex = it }
-                    RawRow("ISO", RAW_ISOS, isoIndex) { isoIndex = it }
-                    RawRow("Frames", RAW_FRAMES, framesIndex) { framesIndex = it }
-                }
+                        OptionStrip(listOf(
+                        StripOption("Each frame", RAW_EXPOSURES.map { it.label }, exposureIndex, onPick = { exposureIndex = it }),
+                        StripOption("ISO", RAW_ISOS.map { it.label }, isoIndex, onPick = { isoIndex = it }),
+                        StripOption("Frames", RAW_FRAMES.map { it.label }, framesIndex, onPick = { framesIndex = it }),
+                    ))
                     }
                 }
                 }
