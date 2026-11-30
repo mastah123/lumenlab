@@ -17,6 +17,7 @@ Runs on the JVM, no phone needed. CI runs it before building the APKs.
 | `TimelapseTest` | Frame and clip maths, video size in multiples of 16, bitrate limits, flicker gains, YUV colours, plane strides |
 | `RawStackTest` | Average, outlier rejection from four frames, values above 32767, row stride, noise falls with frames, byte order, orientation, memory check |
 | `QueuePolicyTest` | When work waits for each speed, thread priority, queue room, notification wording |
+| `CaptureFixesTest` | JPEG orientation from hold angle, standard vs full picture size choice |
 | `StreakDetectorTest` | Long streak and its direction, stars and ground ignored, static lines ignored, short streaks ignored, two streaks, growing a mask |
 | `MilkyTest` | Azimuth, Milky Way core windows, compass, horizon blend, sky tone, horizon guess, shrinking |
 | `SkyInfoTest` | Sunrise and sunset, new and full moon times, phase names, moonrise drift, dark and moonless time, advice text |
@@ -74,6 +75,9 @@ Not covered by automated tests: Camera2 capture, stacking, panorama and double e
 - [ ] Quick bar: tapping flash, timer or grid opens a menu right below the icon with the chosen item ticked; the choice sticks when you change mode
 - [ ] Timer 5 s in NIGHT (or any mode): a countdown shows over the preview, the shot starts after it, and tapping the shutter during it cancels
 - [ ] Grid shows over the preview in every mode and ASTRO has no TIMER chip
+- [ ] Astro quick bar shows a planner icon beside grid and opens the planner; MORE has no PLANNER tile
+- [ ] Photos in portrait and landscape open upright in the gallery, in Stack and after processing (all modes)
+- [ ] Photos look less grainy than before; the Full-resolution photos switch (reopen the camera) gives the larger, noisier size
 - [ ] Mode tabs scroll sideways and the selected tab stays in view after switching mode
 - [ ] MORE: Stacking Studio, Camera Tester, Phone Check, tests shortcut
 - [ ] Settings: night mode (red), temperature protection, storage options

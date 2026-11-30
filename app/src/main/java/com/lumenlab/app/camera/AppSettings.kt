@@ -52,6 +52,7 @@ data class AppSettings(
     val tempProtection: Boolean = true,
     val tempPreset: TempPreset = TempPreset.Normal,
     val queueSpeed: QueueSpeed = QueueSpeed.Balanced,
+    val fullResolution: Boolean = false,
 ) {
     /** What happens to original frames after a verified stack. */
     val originals: OriginalsPolicy
@@ -92,6 +93,7 @@ object SettingsStore {
             tempProtection = p.getBoolean("temp_protection", d.tempProtection),
             tempPreset = p.enum("temp_preset", d.tempPreset),
             queueSpeed = p.enum("queue_speed", d.queueSpeed),
+            fullResolution = p.getBoolean("full_resolution", d.fullResolution),
         )
     }
 
@@ -116,6 +118,7 @@ object SettingsStore {
             .putBoolean("temp_protection", s.tempProtection)
             .putString("temp_preset", s.tempPreset.name)
             .putString("queue_speed", s.queueSpeed.name)
+            .putBoolean("full_resolution", s.fullResolution)
             .apply()
     }
 }

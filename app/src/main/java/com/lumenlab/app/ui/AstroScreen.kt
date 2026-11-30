@@ -254,7 +254,8 @@ private fun vibrate(context: Context) {
     }
 }
 
-private fun makeThumb(jpeg: ByteArray, rotation: Int): Bitmap? {
+private fun makeThumb(jpeg: ByteArray, fallbackRotation: Int): Bitmap? {
+    val rotation = DoubleExposure.rotationOrNull(jpeg) ?: fallbackRotation
     val options = BitmapFactory.Options().apply { inSampleSize = 8 }
     val bitmap = runCatching { BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, options) }.getOrNull() ?: return null
     if (rotation == 0) return bitmap
@@ -326,6 +327,7 @@ fun AstroScreen(
     onSettings: (AppSettings) -> Unit,
     mode: Mode,
     onOpenSettings: () -> Unit,
+    onOpenPlanner: () -> Unit,
     tabs: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -336,7 +338,7 @@ fun AstroScreen(
                 tabs()
             }
         } else {
-            AstroContent(limits, settings, onSettings, mode, onOpenSettings, tabs, Modifier.padding(padding))
+            AstroContent(limits, settings, onSettings, mode, onOpenSettings, onOpenPlanner, tabs, Modifier.padding(padding))
         }
     }
 }
@@ -348,6 +350,7 @@ private fun AstroContent(
     onSettings: (AppSettings) -> Unit,
     mode: Mode,
     onOpenSettings: () -> Unit,
+    onOpenPlanner: () -> Unit,
     tabs: @Composable () -> Unit,
     modifier: Modifier,
 ) {
@@ -1096,6 +1099,7 @@ private fun AstroContent(
                     onFlash = { flash = it },
                     showTimer = mode != Mode.Trails,
                     enabled = !busy,
+                    onPlanner = if (mode == Mode.Astro) onOpenPlanner else null,
                 )}
             Column(horizontalAlignment = Alignment.End) {
                 BarIcon(Icons.Filled.Settings, "Settings", false, !busy) { onOpenSettings() }

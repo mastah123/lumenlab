@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-11-30
+### Changed
+- The planner is now an icon next to the grid icon in the Astro quick bar; the PLANNER tile is gone from MORE.
+- Photos use the phone's standard picture size (up to about 16 MP) instead of the biggest full-sensor size, which is much less grainy. New Settings switch "Full-resolution photos" brings the biggest size back.
+- Normal captures ask the camera for high-quality noise reduction when it supports it.
+### Fixed
+- Captured photos and processed results were rotated. Photos now carry the real hold orientation, and processing reads each photo's own orientation. RAW/DNG files get the same orientation.
+
 ## [0.43.0] - 2026-11-30
 
 ### Added

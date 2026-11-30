@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.FlashAuto
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
@@ -107,6 +108,7 @@ fun QuickBar(
     onFlash: (FlashMode) -> Unit = {},
     showTimer: Boolean = true,
     enabled: Boolean = true,
+    onPlanner: (() -> Unit)? = null,
 ) {
     val update = LocalUpdateSettings.current
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -124,6 +126,9 @@ fun QuickBar(
             if (settings.grid == 0) Icons.Filled.GridOff else Icons.Filled.GridOn, "Grid", settings.grid != 0, enabled, null,
             GRID_CHOICES.indices.toList(), { it == settings.grid }, { GRID_CHOICES[it] },
         ) { update(settings.copy(grid = it)) }
+        if (onPlanner != null) {
+            BarIcon(Icons.Filled.Schedule, "Planner", false, enabled) { onPlanner() }
+        }
     }
 }
 

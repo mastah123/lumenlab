@@ -32,8 +32,27 @@ object DoubleExposure {
         }
     }
 
-    /** Decodes a photo, shrinks it so its long side is not much above [maxLongSide], and turns it upright. */
-    fun decodeUpright(bytes: ByteArray, rotation: Int, maxLongSide: Int): Bitmap? {
+    /** Degrees from the photo's own EXIF data, or null when it has none. */
+    fun rotationOrNull(bytes: ByteArray): Int? {
+        val orientation = runCatching {
+            ExifInterface(ByteArrayInputStream(bytes)).getAttributeInt(ExifInterface.TAG_ORIENTATION, -1)
+        }.getOrNull() ?: return null
+        return when (orientation) {
+            ExifInterface.ORIENTATION_NORMAL -> 0
+            ExifInterface.ORIENTATION_ROTATE_90 -> 90
+            ExifInterface.ORIENTATION_ROTATE_180 -> 180
+            ExifInterface.ORIENTATION_ROTATE_270 -> 270
+            else -> null
+        }
+    }
+
+    /**
+     * Decodes a photo, shrinks it so its long side is not much above [maxLongSide], and turns it upright. The turn comes
+     * from the photo's own EXIF data, so it is right however the phone was held. [fallbackRotation] is used only when
+     * the photo has no such data.
+     */
+    fun decodeUpright(bytes: ByteArray, fallbackRotation: Int, maxLongSide: Int): Bitmap? {
+        val rotation = rotationOrNull(bytes) ?: fallbackRotation
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null

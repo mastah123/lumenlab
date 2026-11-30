@@ -132,7 +132,7 @@ object RawBurst {
             val out = ByteArrayOutputStream()
             val dng = DngCreator(chars, meta)
             try {
-                dng.setOrientation(RawStack.exifOrientation(sensorOrientation))
+                dng.setOrientation(RawStack.exifOrientation(DeviceOrientation.jpegOrientation(sensorOrientation)))
                 dng.writeByteBuffer(out, Size(size.width, size.height), RawStack.toBytes(values), 0L)
             } finally {
                 dng.close()

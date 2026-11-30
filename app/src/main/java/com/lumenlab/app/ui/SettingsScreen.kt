@@ -117,6 +117,9 @@ fun SettingsScreen(
                 SwitchRow("Correct sky rotation",
                     "Stars turn about 15° an hour. Lines up that turn as well as the shift. Slower; helps most on long sessions and when combining batches",
                     settings.rotateAlign) { onSettings(settings.copy(rotateAlign = it)) }
+                SwitchRow("Full-resolution photos",
+                    "Off uses the phone's standard size (about 12 to 16 megapixels), which has much less grain. On takes the biggest size the camera lists, which is often a noisy full-sensor mode. Takes effect the next time a camera screen opens",
+                    settings.fullResolution) { onSettings(settings.copy(fullResolution = it)) }
                 SwitchRow("Correct vignetting and dust",
                     "Uses the flat frame made on the FLAT tab, if there is one, to brighten the corners and remove dust shadows before stacking",
                     settings.useFlat) { onSettings(settings.copy(useFlat = it)) }

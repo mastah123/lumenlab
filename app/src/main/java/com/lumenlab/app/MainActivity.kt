@@ -49,6 +49,7 @@ import com.lumenlab.app.ui.PlannerScreen
 import com.lumenlab.app.ui.QueueScreen
 import com.lumenlab.app.ui.LocalUpdateSettings
 import com.lumenlab.app.camera.ProcessQueue
+import com.lumenlab.app.camera.DeviceOrientation
 import com.lumenlab.app.ui.ProbeScreen
 import com.lumenlab.app.ui.RawScreen
 import com.lumenlab.app.ui.SettingsScreen
@@ -69,10 +70,12 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         AppState.foreground = true
+        DeviceOrientation.start(this)
     }
 
     override fun onStop() {
         AppState.foreground = false
+        DeviceOrientation.stop()
         super.onStop()
     }
 }
@@ -100,6 +103,7 @@ private fun LumenlabApp() {
         ProcessQueue.speed = settings.queueSpeed
         ProcessQueue.notifyDone = settings.notifyDone
         ProcessQueue.tempPreset = settings.tempPreset
+        AppState.fullResolution = settings.fullResolution
     }
     // The app opens on the camera, in NORMAL. The tabs switch modes without leaving the screen.
     var screen by rememberSaveable { mutableStateOf(Screen.Camera) }
@@ -125,7 +129,6 @@ private fun LumenlabApp() {
                         onOpenGallery = { screen = Screen.Gallery },
                         onOpenStack = { screen = Screen.Stack },
                         onOpenTester = { screen = Screen.Tester },
-                        onOpenPlanner = { screen = Screen.Planner },
                         onOpenSky = { screen = Screen.Sky },
                         onOpenSettings = { screen = Screen.Settings },
                         onOpenQueue = { screen = Screen.Queue },
@@ -216,6 +219,7 @@ private fun LumenlabApp() {
                         onSettings = updateSettings,
                         mode = mode,
                         onOpenSettings = { screen = Screen.Settings },
+                        onOpenPlanner = { screen = Screen.Planner },
                         tabs = tabs,
                     )
                 }

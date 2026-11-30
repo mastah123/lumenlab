@@ -65,7 +65,11 @@ fun previewConfig(context: Context, cameraId: String): PreviewConfig? {
     val orientation = c.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
     val aspect = if (orientation % 180 == 90) size.height.toFloat() / size.width
     else size.width.toFloat() / size.height
-    val jpeg = map.getOutputSizes(ImageFormat.JPEG)?.maxByOrNull { it.width * it.height }
+    // The biggest size many phones list is a noisy full-sensor mode, so the standard choice takes the binned one.
+    val jpegSizes = map.getOutputSizes(ImageFormat.JPEG)?.toList().orEmpty()
+    val picked = PictureSize.pick(jpegSizes.map { it.width to it.height }, sensorAspect, AppState.fullResolution)
+    val jpeg = picked?.let { p -> jpegSizes.firstOrNull { it.width == p.first && it.height == p.second } }
+        ?: jpegSizes.maxByOrNull { it.width * it.height }
     return PreviewConfig(size, aspect, orientation, jpeg)
 }
 
@@ -125,6 +129,7 @@ class PreviewController(
     private var noiseMode: Int? = null
     private var edgeMode: Int? = null
     private var awbLockAvailable = false
+    private var hqNoiseAvailable = false
 
     @Volatile
     private var pendingJpeg: CompletableDeferred<ByteArray>? = null
@@ -162,6 +167,7 @@ class PreviewController(
                 CameraMetadata.NOISE_REDUCTION_MODE_MINIMAL in nr -> CameraMetadata.NOISE_REDUCTION_MODE_MINIMAL
                 else -> null
             }
+            hqNoiseAvailable = CameraMetadata.NOISE_REDUCTION_MODE_HIGH_QUALITY in nr
             val edge = chars.get(CameraCharacteristics.EDGE_AVAILABLE_EDGE_MODES)?.toSet().orEmpty()
             edgeMode = if (CameraMetadata.EDGE_MODE_OFF in edge) CameraMetadata.EDGE_MODE_OFF else null
             awbLockAvailable = chars.get(CameraCharacteristics.CONTROL_AWB_LOCK_AVAILABLE) == true
@@ -242,8 +248,10 @@ class PreviewController(
             val request = dev.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE).apply {
                 addTarget(reader.surface)
                 applyControls(settings, forCapture = true)
-                set(CaptureRequest.JPEG_ORIENTATION, sensorOrientation)
+                // Turn the photo for how the phone is held, not just for how the sensor is mounted.
+                set(CaptureRequest.JPEG_ORIENTATION, DeviceOrientation.jpegOrientation(sensorOrientation))
                 set(CaptureRequest.JPEG_QUALITY, 95.toByte())
+                if (!minimal && hqNoiseAvailable) set(CaptureRequest.NOISE_REDUCTION_MODE, CameraMetadata.NOISE_REDUCTION_MODE_HIGH_QUALITY)
                 if (minimal) {
                     // Less processing keeps frames consistent and easier to stack.
                     noiseMode?.let { set(CaptureRequest.NOISE_REDUCTION_MODE, it) }

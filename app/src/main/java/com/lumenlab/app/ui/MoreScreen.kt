@@ -78,7 +78,6 @@ fun MoreScreen(
     onOpenGallery: () -> Unit,
     onOpenStack: () -> Unit,
     onOpenTester: () -> Unit,
-    onOpenPlanner: () -> Unit,
     onOpenSky: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenQueue: () -> Unit,
@@ -140,7 +139,6 @@ fun MoreScreen(
                     GridItem(Icons.Filled.PhotoLibrary, "GALLERY", onOpenGallery),
                     GridItem(Icons.Filled.Layers, if (captures == 0) "STUDIO" else "STUDIO ($captures)", onOpenStack),
                     GridItem(Icons.Filled.NightsStay, "MOON AND SKY", onOpenSky),
-                    GridItem(Icons.Filled.Schedule, "PLANNER", onOpenPlanner),
                     GridItem(Icons.Filled.PhotoCamera, "TESTER", onOpenTester),
                     GridItem(Icons.Filled.Settings, "SETTINGS", onOpenSettings),
                 )
