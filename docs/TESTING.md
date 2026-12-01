@@ -17,6 +17,7 @@ Runs on the JVM, no phone needed. CI runs it before building the APKs.
 | `TimelapseTest` | Frame and clip maths, video size in multiples of 16, bitrate limits, flicker gains, YUV colours, plane strides |
 | `RawStackTest` | Average, outlier rejection from four frames, values above 32767, row stride, noise falls with frames, byte order, orientation, memory check |
 | `QueuePolicyTest` | When work waits for each speed, thread priority, queue room, notification wording |
+| `ExifPatchTest` | Orientation tag rewrite in little and big-endian EXIF, missing tag, non-JPEG |
 | `CaptureFixesTest` | JPEG orientation from hold angle, standard vs full picture size choice |
 | `StreakDetectorTest` | Long streak and its direction, stars and ground ignored, static lines ignored, short streaks ignored, two streaks, growing a mask |
 | `MilkyTest` | Azimuth, Milky Way core windows, compass, horizon blend, sky tone, horizon guess, shrinking |
@@ -78,6 +79,9 @@ Not covered by automated tests: Camera2 capture, stacking, panorama and double e
 - [ ] Astro quick bar shows a planner icon beside grid and opens the planner; MORE has no PLANNER tile
 - [ ] Photos in portrait and landscape open upright in the gallery, in Stack and after processing (all modes)
 - [ ] Photos look less grainy than before; the Full-resolution photos switch (reopen the camera) gives the larger, noisier size
+- [ ] Open PHOTO, go to MORE, press back: PHOTO is shown again (same from ASTRO, TRAILS, NIGHT)
+- [ ] Take a photo and a stack with the phone upright and on its side: gallery and processed results are upright
+- [ ] Start a trails run, press stop mid-shot: the trails image is saved from the shots so far
 - [ ] Mode tabs scroll sideways and the selected tab stays in view after switching mode
 - [ ] MORE: Stacking Studio, Camera Tester, Phone Check, tests shortcut
 - [ ] Settings: night mode (red), temperature protection, storage options

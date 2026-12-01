@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-01
+### Fixed
+- Back from MORE returns to the mode you were in before.
+- Photo rotation: the camera is asked for an unrotated photo and the real rotation (sensor plus how the phone is held) is written into the photo's EXIF data by the app, so every phone gives the same result and every mode reads it the same way.
+- Star trails: stopping mid-shot ends the shot early, and leaving the screen mid-run now still saves the trails taken so far.
+
 ## [0.44.0] - 2026-11-30
 ### Changed
 - The planner is now an icon next to the grid icon in the Astro quick bar; the PLANNER tile is gone from MORE.

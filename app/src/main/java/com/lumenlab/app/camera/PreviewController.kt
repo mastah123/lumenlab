@@ -248,8 +248,9 @@ class PreviewController(
             val request = dev.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE).apply {
                 addTarget(reader.surface)
                 applyControls(settings, forCapture = true)
-                // Turn the photo for how the phone is held, not just for how the sensor is mounted.
-                set(CaptureRequest.JPEG_ORIENTATION, DeviceOrientation.jpegOrientation(sensorOrientation))
+                // Ask for an unrotated photo; the real rotation (sensor mounting plus how the phone is held) is written
+                // into its EXIF data afterwards, so every phone behaves the same.
+                set(CaptureRequest.JPEG_ORIENTATION, 0)
                 set(CaptureRequest.JPEG_QUALITY, 95.toByte())
                 if (!minimal && hqNoiseAvailable) set(CaptureRequest.NOISE_REDUCTION_MODE, CameraMetadata.NOISE_REDUCTION_MODE_HIGH_QUALITY)
                 if (minimal) {
@@ -276,7 +277,7 @@ class PreviewController(
             }
             val bytes = withTimeoutOrNull(5_000L) { deferred.await() }
             if (result == null || bytes == null || bytes.isEmpty()) return null
-            return CaptureOutcome(bytes, result.toReading())
+            return CaptureOutcome(withOrientation(bytes, DeviceOrientation.jpegOrientation(sensorOrientation)), result.toReading())
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -284,6 +285,24 @@ class PreviewController(
         } finally {
             pendingJpeg = null
         }
+    }
+
+    /** The photo with its EXIF orientation set to [degrees]. */
+    private fun withOrientation(bytes: ByteArray, degrees: Int): ByteArray {
+        if (ExifPatch.write(bytes, degrees)) return bytes
+        // No orientation tag to change in place: let the system's EXIF writer add one.
+        return runCatching {
+            val f = java.io.File.createTempFile("orient", ".jpg", context.cacheDir)
+            try {
+                f.writeBytes(bytes)
+                val exif = android.media.ExifInterface(f.path)
+                exif.setAttribute(android.media.ExifInterface.TAG_ORIENTATION, ExifPatch.valueFor(degrees).toString())
+                exif.saveAttributes()
+                f.readBytes()
+            } finally {
+                f.delete()
+            }
+        }.getOrDefault(bytes)
     }
 
     private fun apply() {

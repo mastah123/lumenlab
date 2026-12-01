@@ -108,19 +108,29 @@ private fun LumenlabApp() {
     // The app opens on the camera, in NORMAL. The tabs switch modes without leaving the screen.
     var screen by rememberSaveable { mutableStateOf(Screen.Camera) }
     var mode by rememberSaveable { mutableStateOf(Mode.Normal) }
+    // The mode that was open before MORE, so back from MORE returns to it.
+    var modeBeforeMore by rememberSaveable { mutableStateOf(Mode.Normal) }
+    val changeMode: (Mode) -> Unit = { next ->
+        if (next == Mode.More && mode != Mode.More) modeBeforeMore = mode
+        mode = next
+    }
 
     AstroTheme(if (settings.redMode) NightTheme.Red else NightTheme.Dark) {
         CompositionLocalProvider(LocalUpdateSettings provides updateSettings) {
-        BackHandler(enabled = screen != Screen.Camera) {
-            screen = when (screen) {
-                Screen.Probe, Screen.Raw, Screen.LiveTest -> Screen.Settings
-                else -> Screen.Camera
+        BackHandler(enabled = screen != Screen.Camera || mode == Mode.More) {
+            if (screen == Screen.Camera) {
+                mode = modeBeforeMore
+            } else {
+                screen = when (screen) {
+                    Screen.Probe, Screen.Raw, Screen.LiveTest -> Screen.Settings
+                    else -> Screen.Camera
+                }
             }
         }
         when (screen) {
             Screen.Camera -> {
                 // The lambda is named (onMode) because ModeTabs has an optional parameter after it.
-                val tabs: @Composable () -> Unit = { ModeTabs(mode = mode, onMode = { mode = it }) }
+                val tabs: @Composable () -> Unit = { ModeTabs(mode = mode, onMode = changeMode) }
                 when (mode) {
                     Mode.More -> MoreScreen(
                         cameras = cameras,
@@ -132,7 +142,7 @@ private fun LumenlabApp() {
                         onOpenSky = { screen = Screen.Sky },
                         onOpenSettings = { screen = Screen.Settings },
                         onOpenQueue = { screen = Screen.Queue },
-                        onMode = { mode = it },
+                        onMode = changeMode,
                         tabs = tabs,
                     )
                     Mode.DoubleExp -> DoubleExposureScreen(

@@ -124,6 +124,7 @@ import com.lumenlab.app.camera.previewConfig
 import java.util.Collections
 import java.util.Locale
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlin.math.abs
 import kotlin.math.atan
 import kotlin.math.exp
@@ -855,6 +856,7 @@ private fun AstroContent(
                     phase = "Shot $shotNo · capturing · ${timeLeft()} left"
                     var got = 0
                     for (k in 1..app.trailFrames) {
+                        if (stopRequested && k > 1) break
                         val outcome = controller.capture(used, cfg.sensorOrientation, true)
                         if (outcome == null) {
                             failures++
@@ -938,6 +940,14 @@ private fun AstroContent(
                     context, app.notifyDone, sessionStart, "Star trails finished",
                     if (result != null && result.verified) "${engine.shots} shots combined and saved." else "The run ended. Open the app to check.",
                 )
+            } catch (e: CancellationException) {
+                // Leaving the screen or stopping the job must not throw away the trails taken so far.
+                if (engine.shots > 0) {
+                    withContext(NonCancellable + Dispatchers.Default) {
+                        engine.render(context, label, app.boost, "Lumenlab/STACKED", true, true)
+                    }
+                }
+                throw e
             } finally {
                 if (window != null && lights != null) {
                     lights.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
