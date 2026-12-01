@@ -195,7 +195,7 @@ private fun PanoContent(
             return
         }
         val cfg = config ?: return
-        job = countJob[0] = scope.launch {
+        val started = scope.launch {
             var wait = settings.timerSeconds
             while (wait > 0) {
                 countdown = wait
@@ -285,6 +285,8 @@ private fun PanoContent(
             message = if (saved != null) "Saved to the gallery ✓" else "The panorama could not be saved."
             phase = PanoPhase.Done
         }
+        job = started
+        countJob[0] = started
     }
 
     val hint: String = when (phase) {

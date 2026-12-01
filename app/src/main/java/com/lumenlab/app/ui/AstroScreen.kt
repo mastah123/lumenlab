@@ -88,6 +88,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.lumenlab.app.camera.AppSettings
+import com.lumenlab.app.camera.DoubleExposure
 import com.lumenlab.app.camera.CameraInfo
 import com.lumenlab.app.camera.CaptureStore
 import com.lumenlab.app.camera.ControlLimits
