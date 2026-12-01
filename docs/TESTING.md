@@ -17,6 +17,7 @@ Runs on the JVM, no phone needed. CI runs it before building the APKs.
 | `TimelapseTest` | Frame and clip maths, video size in multiples of 16, bitrate limits, flicker gains, YUV colours, plane strides |
 | `RawStackTest` | Average, outlier rejection from four frames, values above 32767, row stride, noise falls with frames, byte order, orientation, memory check |
 | `QueuePolicyTest` | When work waits for each speed, thread priority, queue room, notification wording |
+| `PanoGuideTest` | Panorama pace, when to fire, goal angle, live strip layout |
 | `SettleCheckTest` | Exposure/ISO match, focus scanning states, frames needed and time limit |
 | `ExifPatchTest` | Orientation tag rewrite in little and big-endian EXIF, missing tag, non-JPEG |
 | `CaptureFixesTest` | JPEG orientation from hold angle, standard vs full picture size choice |
@@ -87,6 +88,8 @@ Not covered by automated tests: Camera2 capture, stacking, panorama and double e
 - [ ] Night: Brightness (+1 default) makes the merged photo brighter than Auto; 1/4 shutter is selectable
 - [ ] HDR, NIGHT, MOON, PAINT, MILKY, METEOR, SUPER, FOCUS, PANO show a gallery tile left of the shutter, the shutter stays centred, and tapping the tile opens the gallery (the tile updates after a save)
 - [ ] HDR Brightness -1 / Auto / +1 EV changes the overall brightness of the result
+- [ ] Panorama: pick Angle 180°, press the shutter and turn slowly; the strip grows, "Slow down" appears when turning fast, and it finishes by itself at 180°
+- [ ] Panorama with Angle Free still ends when the shutter is pressed; the stitched result is saved and opens in the gallery
 - [ ] Mode tabs scroll sideways and the selected tab stays in view after switching mode
 - [ ] MORE: Stacking Studio, Camera Tester, Phone Check, tests shortcut
 - [ ] Settings: night mode (red), temperature protection, storage options

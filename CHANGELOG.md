@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-01
+### Changed
+- Panorama is easier to shoot. A live strip over the preview shows the photos taken so far, placed as they will overlap, with a pace message ("Good pace" or "Slow down") and progress.
+- New Angle option (Free, 90, 180, 270, 360 degrees): the panorama finishes by itself at the chosen angle, so no shutter press is needed to end it.
+- Photos are taken when the phone has turned enough and is turning steadily, so they are sharper. If you turn well past the step, the photo is taken anyway so there is no gap.
+
 ## [0.47.0] - 2026-12-01
 ### Added
 - A gallery tile left of the shutter in HDR, NIGHT, MOON, PAINT, MILKY, METEOR, SUPER, FOCUS and PANO. It shows the newest saved photo and opens the gallery. PHOTO, ASTRO and TRAILS already had a last-photo tile.

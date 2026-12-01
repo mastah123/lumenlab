@@ -9,6 +9,13 @@ import android.view.TextureView
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import com.lumenlab.app.camera.PanoGuide
+import com.lumenlab.app.camera.DoubleExposure
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -149,6 +156,9 @@ private fun PanoContent(
     var angleDeg by remember { mutableStateOf(0) }
     var nextFraction by remember { mutableStateOf(0f) }
     var finishRequested by remember { mutableStateOf(false) }
+    var goalIndex by remember { mutableStateOf(2) }
+    var tooFast by remember { mutableStateOf(false) }
+    val strip = remember { mutableStateListOf<StripItem>() }
     var manualAdd by remember { mutableStateOf(0) }
     var progressLabel by remember { mutableStateOf("") }
     var progress by remember { mutableStateOf(0f) }
@@ -205,6 +215,8 @@ private fun PanoContent(
             countdown = 0
             phase = PanoPhase.Capturing
             frames.clear()
+            strip.clear()
+            tooFast = false
             frameCount = 0
             angleDeg = 0
             nextFraction = 0f
@@ -221,24 +233,47 @@ private fun PanoContent(
                 val startYaw = tracker.yaw
                 var lastYaw = startYaw
                 var first = true
+                var sampleYaw = startYaw
+                var sampleMs = SystemClock.elapsedRealtime()
+                var speed = 0f
+                var cumulative = 0f
+                val goal = PanoGuide.GOALS[goalIndex]
                 val startedAt = SystemClock.elapsedRealtime()
                 while (!finishRequested && frames.size < MAX_PANO_FRAMES && SystemClock.elapsedRealtime() - startedAt < 90_000L) {
                     val yaw = tracker.yaw
+                    val nowMs = SystemClock.elapsedRealtime()
+                    if (nowMs - sampleMs >= 150) {
+                        speed = PanoGuide.speed(sampleYaw, sampleMs, yaw, nowMs)
+                        sampleYaw = yaw
+                        sampleMs = nowMs
+                        tooFast = PanoGuide.tooFast(speed)
+                    }
                     val moved = abs(yaw - lastYaw)
                     nextFraction = if (first) 1f else (moved / step).coerceIn(0f, 1f)
                     angleDeg = Math.toDegrees(abs(yaw - startYaw).toDouble()).roundToInt()
-                    val wanted = first || (sensorOk && moved >= step) || (!sensorOk && manualAdd > 0)
+                    val atGoal = sensorOk && PanoGuide.goalReached(abs(yaw - startYaw), goal)
+                    val wanted = first || (sensorOk && PanoGuide.shouldFire(false, moved, step, speed)) ||
+                        (atGoal && moved >= step * 0.3f) || (!sensorOk && manualAdd > 0)
+                    val before = frames.size
                     if (wanted && ready) {
                         if (!sensorOk && !first) manualAdd--
                         val outcome = controller.capture(auto.copy(lock = true), cfg.sensorOrientation, false)
                         if (outcome != null) {
                             val frameYaw = if (sensorOk) yaw else frames.size * step
+                            if (frames.isNotEmpty()) cumulative += if (sensorOk) abs(yaw - lastYaw) else step
                             frames.add(Panorama.Frame(outcome.jpeg, cfg.sensorOrientation, frameYaw))
+                            val jpeg = outcome.jpeg
+                            val turned = cumulative
+                            // The live strip shows what has been shot so far, small, while the next photo is awaited.
+                            scope.launch(Dispatchers.Default) {
+                                DoubleExposure.decodeUpright(jpeg, cfg.sensorOrientation, 240)?.let { strip.add(StripItem(it, turned)) }
+                            }
                             lastYaw = yaw
                             first = false
                             frameCount = frames.size
                         }
                     }
+                    if (atGoal && (frames.size > before || !wanted)) break
                     delay(40)
                 }
             } finally {
@@ -292,7 +327,7 @@ private fun PanoContent(
     val hint: String = when (phase) {
                         PanoPhase.Ready -> if (sensorOk) "Hold the phone upright, press the shutter, then turn slowly"
                         else "No rotation sensor. Press the shutter, turn a little, then tap Add photo"
-                        PanoPhase.Capturing -> "Turn slowly. Photos are taken for you. Press the shutter to finish"
+                        PanoPhase.Capturing -> if (PanoGuide.GOALS[goalIndex] > 0) "Turn slowly. Photos are taken for you. It stops at ${PanoGuide.GOALS[goalIndex]}°" else "Turn slowly. Photos are taken for you. Press the shutter to finish"
                         PanoPhase.Stitching -> "Joining the photos"
                         PanoPhase.Done -> "Swipe sideways to see the whole panorama"
                     }
@@ -356,21 +391,17 @@ private fun PanoContent(
                             modifier = Modifier.fillMaxSize(),
                         )
                         if (phase == PanoPhase.Capturing) {
-                            Column(
-                                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                                    .background(Color.Black.copy(alpha = 0.6f)).padding(12.dp),
-                            ) {
-                                Text("Photos $frameCount · turned $angleDeg°", color = colors.onBackground,
-                                    style = MaterialTheme.typography.bodyMedium)
-                                if (sensorOk) {
-                                    LinearProgressIndicator(progress = nextFraction, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-                                }
-                            }
+                            PanoLive(strip, hFov, frameCount, angleDeg, PanoGuide.GOALS[goalIndex], tooFast, nextFraction, sensorOk)
                         }
                     }
                     GridOverlay(settings.grid)
                     CountdownOverlay(countdown)
                     FloatingInfo(listOf(hint, note), previewError != null)
+                    if (phase == PanoPhase.Ready) {
+                        OptionStrip(listOf(
+                            StripOption("Angle", PanoGuide.GOALS.map { g -> PanoGuide.goalLabel(g) }, goalIndex, onPick = { goalIndex = it }),
+                        ))
+                    }
                 }
                 }
             }
@@ -450,4 +481,59 @@ private fun PanoShutter(enabled: Boolean, capturing: Boolean, onClick: () -> Uni
             .background(if (enabled) colors.onBackground else colors.outline)
             .clickable(enabled = enabled, onClick = onClick),
     )
+}
+
+private class StripItem(val bitmap: Bitmap, val turned: Float)
+
+/** Shown over the preview while shooting: pace, progress and a strip of the photos taken so far. */
+@Composable
+private fun BoxScope.PanoLive(
+    strip: List<StripItem>,
+    hFov: Float,
+    count: Int,
+    angle: Int,
+    goal: Int,
+    tooFast: Boolean,
+    nextFraction: Float,
+    sensorOk: Boolean,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color.Black.copy(alpha = 0.6f)).padding(10.dp),
+    ) {
+        if (sensorOk) {
+            Text(
+                if (tooFast) "Slow down" else "Good pace",
+                color = if (tooFast) colors.error else colors.onBackground,
+                style = MaterialTheme.typography.titleSmall,
+            )
+        }
+        Text(
+            "Photos $count · turned $angle°" + if (goal > 0) " of $goal°" else "",
+            color = colors.onBackground,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        if (sensorOk) {
+            val fraction = PanoGuide.goalFraction(Math.toRadians(angle.toDouble()).toFloat(), goal) ?: nextFraction
+            LinearProgressIndicator(progress = fraction, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+        }
+        Canvas(Modifier.fillMaxWidth().height(72.dp).padding(top = 6.dp)) {
+            val items = strip.sortedBy { it.turned }
+            if (items.isEmpty()) return@Canvas
+            val first = items.first().bitmap
+            val thumbH = size.height
+            val thumbW = thumbH * first.width / first.height
+            val offsets = PanoGuide.stripOffsets(items.map { it.turned }, thumbW, hFov)
+            val scale = PanoGuide.stripScale(PanoGuide.stripWidth(offsets, thumbW), size.width)
+            for ((i, item) in items.withIndex()) {
+                drawImage(
+                    image = item.bitmap.asImageBitmap(),
+                    srcOffset = IntOffset.Zero,
+                    srcSize = IntSize(item.bitmap.width, item.bitmap.height),
+                    dstOffset = IntOffset((offsets[i] * scale).roundToInt(), 0),
+                    dstSize = IntSize((thumbW * scale).roundToInt(), (thumbH * scale).roundToInt()),
+                )
+            }
+        }
+    }
 }
