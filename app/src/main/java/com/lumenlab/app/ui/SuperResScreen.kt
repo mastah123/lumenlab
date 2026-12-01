@@ -318,9 +318,7 @@ private fun SuperContent(
             }
             QuickBar(settings, showTimer = true)
             Column(horizontalAlignment = Alignment.End) {
-                IconButton(onClick = onOpenSettings, enabled = phase != SuperPhase.Capturing) {
-                    Icon(Icons.Filled.Settings, "Settings")
-                }
+                BarIcon(Icons.Filled.Settings, "Settings", false, phase != SuperPhase.Capturing) { onOpenSettings() }
                 TempChip(thermal, level) {}
             }
         }

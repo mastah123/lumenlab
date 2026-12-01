@@ -359,9 +359,7 @@ private fun NightContent(
             }
             QuickBar(settings, showTimer = true)
             Column(horizontalAlignment = Alignment.End) {
-                IconButton(onClick = onOpenSettings, enabled = phase != NightPhase.Capturing) {
-                    Icon(Icons.Filled.Settings, "Settings")
-                }
+                BarIcon(Icons.Filled.Settings, "Settings", false, phase != NightPhase.Capturing) { onOpenSettings() }
                 TempChip(thermal, level) {}
             }
         }

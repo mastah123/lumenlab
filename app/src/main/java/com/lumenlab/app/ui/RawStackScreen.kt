@@ -273,9 +273,7 @@ private fun RawStackContent(
             }
             QuickBar(settings, showTimer = true)
             Column(horizontalAlignment = Alignment.End) {
-                IconButton(onClick = onOpenSettings, enabled = phase != RawPhase.Shooting) {
-                    Icon(Icons.Filled.Settings, "Settings")
-                }
+                BarIcon(Icons.Filled.Settings, "Settings", false, phase != RawPhase.Shooting) { onOpenSettings() }
                 TempChip(thermal, level) {}
             }
         }

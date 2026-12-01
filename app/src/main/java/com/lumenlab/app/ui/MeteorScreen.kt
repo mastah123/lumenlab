@@ -382,9 +382,7 @@ private fun MeteorContent(
             }
             QuickBar(settings, showTimer = false)
             Column(horizontalAlignment = Alignment.End) {
-                IconButton(onClick = onOpenSettings, enabled = phase != MeteorPhase.Capturing) {
-                    Icon(Icons.Filled.Settings, "Settings")
-                }
+                BarIcon(Icons.Filled.Settings, "Settings", false, phase != MeteorPhase.Capturing) { onOpenSettings() }
                 TempChip(thermal, level) {}
             }
         }

@@ -339,9 +339,7 @@ private fun PaintContent(
             }
             QuickBar(settings, showTimer = true)
             Column(horizontalAlignment = Alignment.End) {
-                IconButton(onClick = onOpenSettings, enabled = phase != PaintPhase.Capturing) {
-                    Icon(Icons.Filled.Settings, "Settings")
-                }
+                BarIcon(Icons.Filled.Settings, "Settings", false, phase != PaintPhase.Capturing) { onOpenSettings() }
                 TempChip(thermal, level) {}
             }
         }
@@ -406,38 +404,11 @@ private fun PaintContent(
                     CountdownOverlay(countdown)
                     FloatingInfo(listOf(hint, note), previewError != null)
                     if (phase == PaintPhase.Ready) {
-                        OptionsOverlay {
-                    Row(
-                        modifier = Modifier.optionRow(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("Time", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                        PAINT_TIMES.forEachIndexed { i, it ->
-                            FilterChip(selected = timeIndex == i, onClick = { timeIndex = i }, label = { Text(it.label) })
-                        }
-                    }
-                    Row(
-                        modifier = Modifier.optionRow(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("Each photo", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                        FRAME_LENGTHS.forEachIndexed { i, it ->
-                            FilterChip(selected = lengthIndex == i, onClick = { lengthIndex = i }, label = { Text(it.label) })
-                        }
-                    }
-                    Row(
-                        modifier = Modifier.optionRow(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("ISO", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                        PAINT_ISOS.forEachIndexed { i, it ->
-                            FilterChip(selected = isoIndex == i, onClick = { isoIndex = i }, label = { Text("${it}") })
-                        }
-                    }
-                }
+                        OptionStrip(listOf(
+                            StripOption("Time", PAINT_TIMES.map { t -> t.label }, timeIndex, onPick = { timeIndex = it }),
+                            StripOption("Each photo", FRAME_LENGTHS.map { l -> l.label }, lengthIndex, onPick = { lengthIndex = it }),
+                            StripOption("ISO", PAINT_ISOS.map { v -> "$v" }, isoIndex, onPick = { isoIndex = it }),
+                        ))
                     }
                 }
                 }

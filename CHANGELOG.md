@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.49.0] - 2026-12-01
+### Changed
+- PAINT options (Time, Each photo, ISO) use the same strip and slider over the preview as every other mode; the old chip block that changed the layout is gone.
+- The Settings button is the same icon button in every mode's top bar (it was a larger, differently spaced button in most of them).
+
 ## [0.48.0] - 2026-12-01
 ### Changed
 - Panorama is easier to shoot. A live strip over the preview shows the photos taken so far, placed as they will overlap, with a pace message ("Good pace" or "Slow down") and progress.

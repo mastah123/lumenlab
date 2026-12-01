@@ -341,9 +341,7 @@ private fun MoonContent(
             }
             QuickBar(settings, showTimer = true)
             Column(horizontalAlignment = Alignment.End) {
-                IconButton(onClick = onOpenSettings, enabled = phase != MoonPhase.Capturing) {
-                    Icon(Icons.Filled.Settings, "Settings")
-                }
+                BarIcon(Icons.Filled.Settings, "Settings", false, phase != MoonPhase.Capturing) { onOpenSettings() }
                 TempChip(thermal, level) {}
             }
         }

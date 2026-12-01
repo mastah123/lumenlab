@@ -365,9 +365,7 @@ private fun HdrContent(
             }
             QuickBar(settings, showTimer = true)
             Column(horizontalAlignment = Alignment.End) {
-                IconButton(onClick = onOpenSettings, enabled = phase != HdrPhase.Capturing) {
-                    Icon(Icons.Filled.Settings, "Settings")
-                }
+                BarIcon(Icons.Filled.Settings, "Settings", false, phase != HdrPhase.Capturing) { onOpenSettings() }
                 TempChip(thermal, level) {}
             }
         }

@@ -359,9 +359,7 @@ private fun LapseContent(
             }
             QuickBar(settings, showTimer = true)
             Column(horizontalAlignment = Alignment.End) {
-                IconButton(onClick = onOpenSettings, enabled = phase == LapsePhase.Ready || phase == LapsePhase.Done) {
-                    Icon(Icons.Filled.Settings, "Settings")
-                }
+                BarIcon(Icons.Filled.Settings, "Settings", false, phase == LapsePhase.Ready || phase == LapsePhase.Done) { onOpenSettings() }
                 TempChip(thermal, level) {}
             }
         }

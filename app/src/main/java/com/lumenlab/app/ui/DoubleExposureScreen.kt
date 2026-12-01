@@ -343,7 +343,7 @@ private fun DoubleContent(
             }
             QuickBar(settings, showTimer = true)
             Column(horizontalAlignment = Alignment.End) {
-                IconButton(onClick = onOpenSettings, enabled = !busy) { Icon(Icons.Filled.Settings, "Settings") }
+                BarIcon(Icons.Filled.Settings, "Settings", false, !busy) { onOpenSettings() }
                 TempChip(thermal, level) {}
             }
         }

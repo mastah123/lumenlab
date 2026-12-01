@@ -343,9 +343,7 @@ private fun FocusContent(
             }
             QuickBar(settings, showTimer = true)
             Column(horizontalAlignment = Alignment.End) {
-                IconButton(onClick = onOpenSettings, enabled = phase != FocusPhase.Capturing) {
-                    Icon(Icons.Filled.Settings, "Settings")
-                }
+                BarIcon(Icons.Filled.Settings, "Settings", false, phase != FocusPhase.Capturing) { onOpenSettings() }
                 TempChip(thermal, level) {}
             }
         }

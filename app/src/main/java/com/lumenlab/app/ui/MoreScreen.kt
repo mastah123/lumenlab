@@ -115,7 +115,7 @@ fun MoreScreen(
                             color = colors.onSurfaceVariant)
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        IconButton(onClick = onOpenSettings) { Icon(Icons.Filled.Settings, "Settings") }
+                        BarIcon(Icons.Filled.Settings, "Settings", false, true) { onOpenSettings() }
                         TempChip(thermal, Thermal.level(thermal, settings.tempPreset)) {}
                     }
                 }

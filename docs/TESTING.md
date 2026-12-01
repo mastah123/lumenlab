@@ -90,6 +90,8 @@ Not covered by automated tests: Camera2 capture, stacking, panorama and double e
 - [ ] HDR Brightness -1 / Auto / +1 EV changes the overall brightness of the result
 - [ ] Panorama: pick Angle 180°, press the shutter and turn slowly; the strip grows, "Slow down" appears when turning fast, and it finishes by itself at 180°
 - [ ] Panorama with Angle Free still ends when the shutter is pressed; the stitched result is saved and opens in the gallery
+- [ ] PAINT shows Time, Each photo and ISO in the option strip over the preview, and the preview keeps the same size as in other modes
+- [ ] The Settings icon looks and sits the same in the top bar of every mode
 - [ ] Mode tabs scroll sideways and the selected tab stays in view after switching mode
 - [ ] MORE: Stacking Studio, Camera Tester, Phone Check, tests shortcut
 - [ ] Settings: night mode (red), temperature protection, storage options

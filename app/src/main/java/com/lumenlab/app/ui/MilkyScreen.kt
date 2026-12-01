@@ -459,9 +459,7 @@ private fun MilkyContent(
             }
             QuickBar(settings, showTimer = true)
             Column(horizontalAlignment = Alignment.End) {
-                IconButton(onClick = onOpenSettings, enabled = phase != MilkyPhase.Capturing) {
-                    Icon(Icons.Filled.Settings, "Settings")
-                }
+                BarIcon(Icons.Filled.Settings, "Settings", false, phase != MilkyPhase.Capturing) { onOpenSettings() }
                 TempChip(thermal, level) {}
             }
         }
