@@ -445,10 +445,11 @@ private fun MoonContent(
         tabs()
 
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            GalleryButton(phase)
             MoonShutter(
                 enabled = phase == MoonPhase.Capturing || (phase != MoonPhase.Merging && ready && canMoon),
                 capturing = phase == MoonPhase.Capturing,
@@ -459,6 +460,7 @@ private fun MoonContent(
                     MoonPhase.Merging -> Unit
                 }
             }
+            Spacer(Modifier.size(56.dp))
         }
     }
 }

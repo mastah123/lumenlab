@@ -417,7 +417,7 @@ private fun PanoContent(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Spacer(Modifier.width(96.dp))
+            Box(Modifier.width(96.dp), contentAlignment = Alignment.CenterStart) { GalleryButton(phase) }
             PanoShutter(
                 enabled = phase == PanoPhase.Capturing || (phase != PanoPhase.Stitching && ready),
                 capturing = phase == PanoPhase.Capturing,

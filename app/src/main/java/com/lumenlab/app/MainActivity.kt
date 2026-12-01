@@ -47,6 +47,7 @@ import com.lumenlab.app.ui.PanoramaScreen
 import com.lumenlab.app.ui.SuperResScreen
 import com.lumenlab.app.ui.PlannerScreen
 import com.lumenlab.app.ui.QueueScreen
+import com.lumenlab.app.ui.LocalOpenGallery
 import com.lumenlab.app.ui.LocalUpdateSettings
 import com.lumenlab.app.camera.ProcessQueue
 import com.lumenlab.app.camera.DeviceOrientation
@@ -116,7 +117,7 @@ private fun LumenlabApp() {
     }
 
     AstroTheme(if (settings.redMode) NightTheme.Red else NightTheme.Dark) {
-        CompositionLocalProvider(LocalUpdateSettings provides updateSettings) {
+        CompositionLocalProvider(LocalUpdateSettings provides updateSettings, LocalOpenGallery provides { screen = Screen.Gallery }) {
         BackHandler(enabled = screen != Screen.Camera || mode == Mode.More) {
             if (screen == Screen.Camera) {
                 mode = modeBeforeMore

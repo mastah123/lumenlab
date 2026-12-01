@@ -420,10 +420,11 @@ private fun SuperContent(
         tabs()
 
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            GalleryButton(phase)
             SuperShutter(
                 enabled = phase == SuperPhase.Capturing || (phase != SuperPhase.Merging && ready),
                 capturing = phase == SuperPhase.Capturing,
@@ -434,6 +435,7 @@ private fun SuperContent(
                     SuperPhase.Merging -> Unit
                 }
             }
+            Spacer(Modifier.size(56.dp))
         }
     }
 }

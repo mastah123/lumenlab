@@ -446,10 +446,11 @@ private fun FocusContent(
         tabs()
 
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            GalleryButton(phase)
             FocusShutter(
                 enabled = phase == FocusPhase.Capturing || (phase != FocusPhase.Merging && ready && canFocus),
                 capturing = phase == FocusPhase.Capturing,
@@ -460,6 +461,7 @@ private fun FocusContent(
                     FocusPhase.Merging -> Unit
                 }
             }
+            Spacer(Modifier.size(56.dp))
         }
     }
 }

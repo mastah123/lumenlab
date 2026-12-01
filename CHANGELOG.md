@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-01
+### Added
+- A gallery tile left of the shutter in HDR, NIGHT, MOON, PAINT, MILKY, METEOR, SUPER, FOCUS and PANO. It shows the newest saved photo and opens the gallery. PHOTO, ASTRO and TRAILS already had a last-photo tile.
+- HDR: Brightness option (-1, Auto, +1 EV).
+
 ## [0.46.0] - 2026-12-01
 ### Fixed
 - HDR, Night, Moon, Paint, Milky Way, Meteor, Focus stack, Super resolution, Panorama, Flat and Lapse no longer shoot on a fixed short delay after changing exposure. They wait until the frames show the asked exposure and ISO (or auto exposure stopped searching) and focus has stopped scanning, with a time limit so a stuck camera cannot hang a session.

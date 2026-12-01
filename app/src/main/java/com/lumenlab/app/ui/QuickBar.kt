@@ -1,6 +1,18 @@
 package com.lumenlab.app.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import android.graphics.Bitmap
+import com.lumenlab.app.camera.RecentCapture
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -192,3 +204,34 @@ internal fun BarIcon(
     }
 }
 
+
+/** Opens the app's gallery. Provided once by the main screen so any camera mode can show a gallery button. */
+val LocalOpenGallery = staticCompositionLocalOf<() -> Unit> { {} }
+
+/**
+ * The newest saved photo as a small tile, shown left of the shutter. Tapping it opens the gallery. [refreshKey] is
+ * anything that changes after a photo has been saved (the mode's phase, say), which reloads the tile.
+ */
+@Composable
+fun GalleryButton(refreshKey: Any? = null) {
+    val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val open = LocalOpenGallery.current
+    var thumb by remember { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(refreshKey) {
+        val latest = withContext(Dispatchers.IO) { RecentCapture.latest(context)?.thumb }
+        if (latest != null) thumb = latest
+    }
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        modifier = Modifier.size(56.dp).clip(shape).border(1.dp, colors.outline, shape).clickable(onClick = open),
+        contentAlignment = Alignment.Center,
+    ) {
+        val t = thumb
+        if (t != null) {
+            Image(bitmap = t.asImageBitmap(), contentDescription = "Gallery", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        } else {
+            Icon(Icons.Filled.PhotoLibrary, "Gallery", tint = colors.outline)
+        }
+    }
+}

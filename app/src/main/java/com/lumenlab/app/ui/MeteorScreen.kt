@@ -501,10 +501,11 @@ private fun MeteorContent(
         tabs()
 
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            GalleryButton(phase)
             MeteorShutter(
                 enabled = phase == MeteorPhase.Capturing || (phase != MeteorPhase.Merging && ready && canMeteor),
                 capturing = phase == MeteorPhase.Capturing,
@@ -515,6 +516,7 @@ private fun MeteorContent(
                     MeteorPhase.Merging -> Unit
                 }
             }
+            Spacer(Modifier.size(56.dp))
         }
     }
 }

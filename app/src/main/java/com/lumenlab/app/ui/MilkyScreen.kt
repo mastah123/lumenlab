@@ -606,10 +606,11 @@ OptionStrip(listOf(
         tabs()
 
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            GalleryButton(phase)
             MilkyShutter(
                 enabled = phase == MilkyPhase.Capturing || (phase != MilkyPhase.Merging && phase != MilkyPhase.Editing && ready && canNight),
                 capturing = phase == MilkyPhase.Capturing,
@@ -620,6 +621,7 @@ OptionStrip(listOf(
                     MilkyPhase.Merging, MilkyPhase.Editing -> Unit
                 }
             }
+            Spacer(Modifier.size(56.dp))
         }
     }
 }

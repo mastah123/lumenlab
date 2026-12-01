@@ -85,6 +85,8 @@ Not covered by automated tests: Camera2 capture, stacking, panorama and double e
 - [ ] Start a trails run, press stop mid-shot: the trails image is saved from the shots so far
 - [ ] HDR: the first photo of each exposure matches the intended brightness (no frame from the previous exposure)
 - [ ] Night: Brightness (+1 default) makes the merged photo brighter than Auto; 1/4 shutter is selectable
+- [ ] HDR, NIGHT, MOON, PAINT, MILKY, METEOR, SUPER, FOCUS, PANO show a gallery tile left of the shutter, the shutter stays centred, and tapping the tile opens the gallery (the tile updates after a save)
+- [ ] HDR Brightness -1 / Auto / +1 EV changes the overall brightness of the result
 - [ ] Mode tabs scroll sideways and the selected tab stays in view after switching mode
 - [ ] MORE: Stacking Studio, Camera Tester, Phone Check, tests shortcut
 - [ ] Settings: night mode (red), temperature protection, storage options

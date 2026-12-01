@@ -479,10 +479,11 @@ private fun PaintContent(
         tabs()
 
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            GalleryButton(phase)
             PaintShutter(
                 enabled = phase == PaintPhase.Capturing || (phase != PaintPhase.Merging && ready && canPaint),
                 capturing = phase == PaintPhase.Capturing,
@@ -493,6 +494,7 @@ private fun PaintContent(
                     PaintPhase.Merging -> Unit
                 }
             }
+            Spacer(Modifier.size(56.dp))
         }
     }
 }

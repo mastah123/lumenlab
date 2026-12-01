@@ -70,6 +70,7 @@ import com.lumenlab.app.camera.QueueResult
 import com.lumenlab.app.camera.ProcessQueue
 import com.lumenlab.app.camera.DoubleExposure
 import com.lumenlab.app.camera.ManualSettings
+import com.lumenlab.app.camera.NightMerge
 import com.lumenlab.app.camera.PreviewController
 import com.lumenlab.app.camera.RecentCapture
 import com.lumenlab.app.camera.Bracket
@@ -96,6 +97,9 @@ private enum class HdrPhase { Ready, Capturing, Merging, Done }
 private val COUNT_CHOICES = listOf(3, 5)
 
 private class HdrStep(val label: String, val ev: Float)
+
+/** The middle photo's brightness against the camera's own metering, in stops. */
+private val HDR_BIAS = listOf(-1, 0, 1)
 
 private val HDR_STEPS = listOf(HdrStep("Mild", 1f), HdrStep("Normal", 1.5f), HdrStep("Strong", 2f))
 
@@ -151,6 +155,7 @@ private fun HdrContent(
 
     var wanted by rememberSaveable { mutableStateOf(3) }
     var stepIndex by rememberSaveable { mutableStateOf(1) }
+    var biasIndex by rememberSaveable { mutableStateOf(1) }
     val canHdr = limits.manualAvailable
     var phase by remember { mutableStateOf(HdrPhase.Ready) }
     var taken by remember { mutableStateOf(0) }
@@ -218,7 +223,7 @@ private fun HdrContent(
             val baseNs = (reading?.exposureNs ?: 16_000_000L).coerceIn(limits.minExposureNs, limits.maxExposureNs)
             val baseIso = (reading?.iso ?: 400).coerceIn(limits.isoMin, limits.isoMax)
             val plan = Bracket.plan(
-                baseNs, baseIso, Bracket.evSteps(wanted, HDR_STEPS[stepIndex].ev),
+                NightMerge.brighten(baseNs, HDR_BIAS[biasIndex]).coerceIn(limits.minExposureNs, limits.maxExposureNs), baseIso, Bracket.evSteps(wanted, HDR_STEPS[stepIndex].ev),
                 limits.minExposureNs, limits.maxExposureNs, limits.isoMin, limits.isoMax,
             )
             val jpegs = ArrayList<ByteArray>()
@@ -421,6 +426,7 @@ private fun HdrContent(
                         OptionStrip(listOf(
                             StripOption("Photos", COUNT_CHOICES.map { "$it" }, COUNT_CHOICES.indexOf(wanted).coerceAtLeast(0), onPick = { wanted = COUNT_CHOICES[it] }),
                             StripOption("Strength", HDR_STEPS.map { s -> s.label }, stepIndex, onPick = { stepIndex = it }),
+                            StripOption("Brightness", HDR_BIAS.map { if (it == 0) "Auto" else if (it > 0) "+$it EV" else "$it EV" }, biasIndex, onPick = { biasIndex = it }),
                         ))
                     }
                 }
@@ -463,10 +469,11 @@ private fun HdrContent(
         tabs()
 
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            GalleryButton(phase)
             HdrShutter(
                 enabled = phase != HdrPhase.Capturing && phase != HdrPhase.Merging && ready && canHdr,
                 capturing = phase == HdrPhase.Capturing,
@@ -477,6 +484,7 @@ private fun HdrContent(
                     HdrPhase.Merging -> Unit
                 }
             }
+            Spacer(Modifier.size(56.dp))
         }
     }
 }

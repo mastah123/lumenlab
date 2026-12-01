@@ -463,10 +463,11 @@ private fun NightContent(
         tabs()
 
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            GalleryButton(phase)
             NightShutter(
                 enabled = phase == NightPhase.Capturing || (phase != NightPhase.Merging && ready && canNight),
                 capturing = phase == NightPhase.Capturing,
@@ -477,6 +478,7 @@ private fun NightContent(
                     NightPhase.Merging -> Unit
                 }
             }
+            Spacer(Modifier.size(56.dp))
         }
     }
 }
