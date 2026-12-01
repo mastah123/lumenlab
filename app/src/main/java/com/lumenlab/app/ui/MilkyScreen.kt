@@ -357,7 +357,7 @@ private fun MilkyContent(
                 // Focus is at infinity and everything is fixed by hand, so the photos match except for the turning sky.
                 val s = ManualSettings(manual = true, exposureNs = exposureNs, iso = iso, focusDiopters = 0f, lock = true)
                 controller.update(s)
-                delay(600)
+                controller.awaitSettled(s)
                 while (taken < wanted) {
                     if (stopEarly && taken >= 3) break
                     val outcome = controller.capture(s, cfg.sensorOrientation, false)

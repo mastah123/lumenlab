@@ -227,7 +227,7 @@ private fun MoonContent(
                 // Focus is set to infinity and everything is fixed, so the Moon looks the same in every photo.
                 val s = ManualSettings(manual = true, exposureNs = exposureNs, iso = iso, focusDiopters = 0f, lock = true)
                 controller.update(s)
-                delay(600)
+                controller.awaitSettled(s)
                 while (jpegs.size < wanted) {
                     if (stopEarly && jpegs.size >= 3) break
                     val outcome = controller.capture(s, cfg.sensorOrientation, false)

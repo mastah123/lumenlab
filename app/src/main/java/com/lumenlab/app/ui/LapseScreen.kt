@@ -253,7 +253,7 @@ private fun LapseContent(
                     )
                 } else auto
                 controller.update(shoot)
-                delay(400)
+                controller.awaitSettled(shoot)
                 while (files.size < wanted && !stopEarly) {
                     val tick = SystemClock.elapsedRealtime()
                     val outcome = controller.capture(shoot, cfg.sensorOrientation, false)

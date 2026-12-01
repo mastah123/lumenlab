@@ -308,7 +308,7 @@ private fun MeteorContent(
                 // Focus is at infinity and everything is fixed by hand, so the only change between photos is the sky.
                 val s = ManualSettings(manual = true, exposureNs = exposureNs, iso = iso, focusDiopters = 0f, lock = true)
                 controller.update(s)
-                delay(600)
+                controller.awaitSettled(s)
                 while (seconds == 0 || SystemClock.elapsedRealtime() - startedAt < seconds * 1000L) {
                     if (stopEarly) break
                     val outcome = controller.capture(s, cfg.sensorOrientation, false)

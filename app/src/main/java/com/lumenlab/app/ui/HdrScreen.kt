@@ -227,7 +227,7 @@ private fun HdrContent(
                     // Everything is fixed by hand except the brightness, so the photos differ only in exposure.
                     val s = ManualSettings(manual = true, exposureNs = shot.exposureNs, iso = shot.iso, focusDiopters = 0f, autoFocus = true, lock = true)
                     controller.update(s)
-                    delay(450)
+                    controller.awaitSettled(s)
                     val outcome = controller.capture(s, cfg.sensorOrientation, false)
                     if (outcome != null) {
                         jpegs.add(outcome.jpeg)

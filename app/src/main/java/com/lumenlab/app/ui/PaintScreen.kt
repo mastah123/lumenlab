@@ -260,7 +260,7 @@ private fun PaintContent(
                 // Everything is fixed by hand, so the only change between photos is the light that moves.
                 val s = ManualSettings(manual = true, exposureNs = exposureNs, iso = iso, focusDiopters = 0f, autoFocus = true, lock = true)
                 controller.update(s)
-                delay(600)
+                controller.awaitSettled(s)
                 while (SystemClock.elapsedRealtime() - startedAt < seconds * 1000L) {
                     if (stopEarly) break
                     val outcome = controller.capture(s, cfg.sensorOrientation, false)

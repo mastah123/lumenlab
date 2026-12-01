@@ -136,10 +136,47 @@ class PreviewController(
 
     val canCapture: Boolean get() = jpegReader != null && session != null
 
+    private class Snap(val seq: Long, val exposureNs: Long?, val iso: Int?, val afState: Int?, val aeState: Int?)
+
+    @Volatile private var snap: Snap? = null
+    private var frameSeq = 0L
+
+    /**
+     * Waits until the camera is really using [s]: the frames show the asked exposure and ISO (or auto exposure has
+     * stopped searching) and focus is no longer scanning. Gives up after a few seconds so a stuck camera cannot hang a
+     * session. Returns true when everything settled.
+     */
+    suspend fun awaitSettled(s: ManualSettings): Boolean {
+        val startSeq = snap?.seq ?: 0L
+        val timeout = if (s.manual) SettleCheck.timeoutMs(s.exposureNs) else 4_000L
+        val need = if (s.manual) SettleCheck.framesNeeded(s.exposureNs) else 3
+        val deadline = SystemClock.elapsedRealtime() + timeout
+        var lastSeq = startSeq
+        var good = 0
+        while (SystemClock.elapsedRealtime() < deadline) {
+            val c = snap
+            if (c != null && c.seq > lastSeq && c.seq > startSeq) {
+                lastSeq = c.seq
+                val exposureOk = if (s.manual) SettleCheck.manualMatches(s.exposureNs, s.iso, c.exposureNs, c.iso)
+                else !SettleCheck.autoExposureSearching(c.aeState)
+                val focusOk = !(s.autoFocus || !s.manual) || !SettleCheck.focusScanning(c.afState)
+                good = if (exposureOk && focusOk) good + 1 else 0
+                if (good >= need) return true
+            }
+            kotlinx.coroutines.delay(40)
+        }
+        return false
+    }
+
     private val callback = object : CameraCaptureSession.CaptureCallback() {
         override fun onCaptureCompleted(
             s: CameraCaptureSession, r: CaptureRequest, result: TotalCaptureResult,
         ) {
+            frameSeq++
+            snap = Snap(
+                frameSeq, result.get(CaptureResult.SENSOR_EXPOSURE_TIME), result.get(CaptureResult.SENSOR_SENSITIVITY),
+                result.get(CaptureResult.CONTROL_AF_STATE), result.get(CaptureResult.CONTROL_AE_STATE),
+            )
             val now = SystemClock.elapsedRealtime()
             if (now - lastReadingAt < 500) return
             lastReadingAt = now

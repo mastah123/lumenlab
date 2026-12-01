@@ -255,7 +255,7 @@ private fun FlatContent(
             try {
                 // The camera picks the brightness, then it is held, so the photos match each other.
                 controller.update(auto.copy(lock = true))
-                delay(900)
+                controller.awaitSettled(auto.copy(lock = true))
                 while (builder.count < FlatFrames.FRAMES) {
                     val outcome = controller.capture(auto.copy(lock = true), cfg.sensorOrientation, false)
                     if (outcome != null) {

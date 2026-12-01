@@ -231,7 +231,7 @@ private fun FocusContent(
                     // Exposure and focus are set by hand, so every photo matches except where it is focused.
                     val s = ManualSettings(manual = true, exposureNs = exposureNs, iso = iso, focusDiopters = d, lock = true)
                     controller.update(s)
-                    delay(450)
+                    controller.awaitSettled(s)
                     val outcome = controller.capture(s, cfg.sensorOrientation, false)
                     if (outcome != null) {
                         jpegs.add(outcome.jpeg)

@@ -96,7 +96,11 @@ private val COUNT_CHOICES = listOf(8, 12, 16)
 
 private class ShutterCap(val label: String, val ns: Long)
 
-private val SHUTTER_CAPS = listOf(ShutterCap("1/30", 33_333_333L), ShutterCap("1/15", 66_666_667L), ShutterCap("1/8", 125_000_000L))
+private val SHUTTER_CAPS = listOf(
+    ShutterCap("1/30", 33_333_333L), ShutterCap("1/15", 66_666_667L), ShutterCap("1/8", 125_000_000L), ShutterCap("1/4", 250_000_000L),
+)
+/** Stops brighter than the camera's own metering. Night scenes are usually metered too dark. */
+private val EV_CHOICES = listOf(0, 1, 2, 3)
 
 /** Night handheld: a burst of short photos is lined up and averaged for a clean, sharp night picture. */
 @Composable
@@ -150,6 +154,7 @@ private fun NightContent(
 
     var wanted by rememberSaveable { mutableStateOf(12) }
     var capIndex by rememberSaveable { mutableStateOf(1) }
+    var evIndex by rememberSaveable { mutableStateOf(1) }
     val canNight = limits.manualAvailable
     var phase by remember { mutableStateOf(NightPhase.Ready) }
     var taken by remember { mutableStateOf(0) }
@@ -220,14 +225,14 @@ private fun NightContent(
             val baseNs = (reading?.exposureNs ?: 16_000_000L).coerceIn(limits.minExposureNs, limits.maxExposureNs)
             val baseIso = (reading?.iso ?: 400).coerceIn(limits.isoMin, limits.isoMax)
             val plan = NightMerge.plan(
-                baseNs, baseIso, SHUTTER_CAPS[capIndex].ns,
+                NightMerge.brighten(baseNs, EV_CHOICES[evIndex]), baseIso, SHUTTER_CAPS[capIndex].ns,
                 limits.minExposureNs, limits.maxExposureNs, limits.isoMin, limits.isoMax,
             )
             val jpegs = ArrayList<ByteArray>()
             try {
                 val s = ManualSettings(manual = true, exposureNs = plan.exposureNs, iso = plan.iso, focusDiopters = 0f, autoFocus = true, lock = true)
                 controller.update(s)
-                delay(450)
+                controller.awaitSettled(s)
                 while (jpegs.size < wanted) {
                     if (stopEarly && jpegs.size >= 3) break
                     val outcome = controller.capture(s, cfg.sensorOrientation, false)
@@ -414,6 +419,7 @@ private fun NightContent(
                     if (phase == NightPhase.Ready) {
                         OptionStrip(listOf(
                             StripOption("Photos", COUNT_CHOICES.map { "$it" }, COUNT_CHOICES.indexOf(wanted).coerceAtLeast(0), onPick = { wanted = COUNT_CHOICES[it] }),
+                            StripOption("Brightness", EV_CHOICES.map { if (it == 0) "Auto" else "+$it EV" }, evIndex, onPick = { evIndex = it }),
                             StripOption("Shutter", SHUTTER_CAPS.map { c -> c.label }, capIndex, onPick = { capIndex = it }),
                         ))
                     }

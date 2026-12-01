@@ -30,6 +30,10 @@ object NightMerge {
         return Plan(exposure, iso, gain)
     }
 
+    /** The metered exposure made [ev] stops brighter, for a scene the camera's own metering leaves too dark. */
+    fun brighten(baseExposureNs: Long, ev: Int): Long =
+        (baseExposureNs * Math.pow(2.0, ev.toDouble())).toLong().coerceAtLeast(1L)
+
     /** Index of the sharpest photo, which the others are lined up to. */
     fun reference(sharpness: List<Double>): Int = sharpness.indices.maxByOrNull { sharpness[it] } ?: 0
 

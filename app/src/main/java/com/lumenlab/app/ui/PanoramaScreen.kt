@@ -217,7 +217,7 @@ private fun PanoContent(
             try {
                 // Lock exposure and white balance, so every frame matches.
                 controller.update(auto.copy(lock = true))
-                delay(400)
+                controller.awaitSettled(auto.copy(lock = true))
                 val startYaw = tracker.yaw
                 var lastYaw = startYaw
                 var first = true

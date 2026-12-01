@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-01
+### Fixed
+- HDR, Night, Moon, Paint, Milky Way, Meteor, Focus stack, Super resolution, Panorama, Flat and Lapse no longer shoot on a fixed short delay after changing exposure. They wait until the frames show the asked exposure and ISO (or auto exposure stopped searching) and focus has stopped scanning, with a time limit so a stuck camera cannot hang a session.
+### Added
+- Night: Brightness option (Auto, +1, +2, +3 EV, default +1) and a 1/4 shutter choice, because night scenes were metered too dark.
+
 ## [0.45.0] - 2026-12-01
 ### Fixed
 - Back from MORE returns to the mode you were in before.

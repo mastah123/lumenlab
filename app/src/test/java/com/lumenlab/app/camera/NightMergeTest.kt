@@ -94,4 +94,17 @@ class NightMergeTest {
         assertEquals(1, NightMerge.reference(s))
         assertEquals(listOf(true, true, false, true), NightMerge.keep(s))
     }
+
+    @Test fun brightenDoublesPerStop() {
+        assertEquals(10_000_000L, NightMerge.brighten(10_000_000L, 0))
+        assertEquals(20_000_000L, NightMerge.brighten(10_000_000L, 1))
+        assertEquals(80_000_000L, NightMerge.brighten(10_000_000L, 3))
+    }
+
+    @Test fun brighterPlanRaisesIsoWhenShutterIsCapped() {
+        val plain = NightMerge.plan(33_000_000L, 400, 33_000_000L, 1_000_000L, 1_000_000_000L, 100, 3200)
+        val bright = NightMerge.plan(NightMerge.brighten(33_000_000L, 2), 400, 33_000_000L, 1_000_000L, 1_000_000_000L, 100, 3200)
+        assertEquals(400, plain.iso)
+        assertEquals(1600, bright.iso)
+    }
 }

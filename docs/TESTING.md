@@ -17,6 +17,7 @@ Runs on the JVM, no phone needed. CI runs it before building the APKs.
 | `TimelapseTest` | Frame and clip maths, video size in multiples of 16, bitrate limits, flicker gains, YUV colours, plane strides |
 | `RawStackTest` | Average, outlier rejection from four frames, values above 32767, row stride, noise falls with frames, byte order, orientation, memory check |
 | `QueuePolicyTest` | When work waits for each speed, thread priority, queue room, notification wording |
+| `SettleCheckTest` | Exposure/ISO match, focus scanning states, frames needed and time limit |
 | `ExifPatchTest` | Orientation tag rewrite in little and big-endian EXIF, missing tag, non-JPEG |
 | `CaptureFixesTest` | JPEG orientation from hold angle, standard vs full picture size choice |
 | `StreakDetectorTest` | Long streak and its direction, stars and ground ignored, static lines ignored, short streaks ignored, two streaks, growing a mask |
@@ -82,6 +83,8 @@ Not covered by automated tests: Camera2 capture, stacking, panorama and double e
 - [ ] Open PHOTO, go to MORE, press back: PHOTO is shown again (same from ASTRO, TRAILS, NIGHT)
 - [ ] Take a photo and a stack with the phone upright and on its side: gallery and processed results are upright
 - [ ] Start a trails run, press stop mid-shot: the trails image is saved from the shots so far
+- [ ] HDR: the first photo of each exposure matches the intended brightness (no frame from the previous exposure)
+- [ ] Night: Brightness (+1 default) makes the merged photo brighter than Auto; 1/4 shutter is selectable
 - [ ] Mode tabs scroll sideways and the selected tab stays in view after switching mode
 - [ ] MORE: Stacking Studio, Camera Tester, Phone Check, tests shortcut
 - [ ] Settings: night mode (red), temperature protection, storage options
