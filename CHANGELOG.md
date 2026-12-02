@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-02
+### Changed
+- README shortened to a modes table, a short feature list, build, CI and structure. The per-release feature notes live in the CHANGELOG. The build badge now points at the real repository.
+
 ## [0.50.0] - 2026-12-02
 ### Fixed
 - Stop in NIGHT, MOON, FOCUS, SUPER and MILKY was ignored until 3 photos existed. It now works from 2 photos and processes what was taken.
