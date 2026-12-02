@@ -140,6 +140,7 @@ object Gallery {
             if (ok) { removed += item.name; deleted++ } else failed++
         }
         runCatching { CaptureLog.remove(context, removed) }
+        runCatching { FolderCleanup.sweepAll(context) }
         return DeleteResult(deleted, failed)
     }
 }

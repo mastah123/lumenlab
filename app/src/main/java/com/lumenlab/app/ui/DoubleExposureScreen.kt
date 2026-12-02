@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.SurfaceTexture
 import android.view.TextureView
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -286,6 +287,9 @@ private fun DoubleContent(
         result = null
         message = null
     }
+
+    // Back during a double exposure starts it again instead of leaving the screen.
+    BackHandler(enabled = step != Step.First) { reset() }
 
     fun save() {
         val fb = firstBytes

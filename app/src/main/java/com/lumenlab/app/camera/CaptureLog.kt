@@ -67,6 +67,7 @@ object Originals {
             if (ok) removed += ref.name
         }
         CaptureLog.remove(context, removed)
+        runCatching { FolderCleanup.sweepAll(context) }
         return removed.size
     }
 }

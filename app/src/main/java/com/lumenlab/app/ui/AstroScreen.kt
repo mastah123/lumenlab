@@ -805,7 +805,7 @@ private fun AstroContent(
                     lights.screenBrightness = 0.02f
                     window.attributes = lights
                 }
-                for (second in 5 downTo 1) {
+                for (second in app.trailsTimerSeconds downTo 1) {
                     if (stopRequested) break
                     countdown = second
                     delay(1000)
@@ -1108,7 +1108,8 @@ private fun AstroContent(
                     flashChoices = if (mode == Mode.Normal) listOf(FlashMode.Off, FlashMode.Auto, FlashMode.On, FlashMode.Torch)
                     else listOf(FlashMode.Off, FlashMode.Torch),
                     onFlash = { flash = it },
-                    showTimer = mode != Mode.Trails,
+                    showTimer = true,
+                    trailsTimer = mode == Mode.Trails,
                     enabled = !busy,
                     onPlanner = if (mode == Mode.Astro) onOpenPlanner else null,
                 )}
@@ -1330,7 +1331,7 @@ private fun AstroContent(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Thumbnail(lastThumb) { lastLocation?.let { RecentCapture.open(context, it) } }
+            GalleryButton(lastLocation)
             Shutter(
                 enabled = (canCapture && !busy) || busy,
                 label = when {

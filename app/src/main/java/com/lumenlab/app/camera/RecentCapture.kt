@@ -17,12 +17,12 @@ object RecentCapture {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
         return runCatching {
             val collection = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-            val selection = "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ? AND ${MediaStore.Images.Media.DISPLAY_NAME} LIKE ?"
+            val selection = "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ?"
             context.contentResolver.query(
                 collection,
                 arrayOf(MediaStore.Images.Media._ID),
                 selection,
-                arrayOf("Pictures/Lumenlab%", "LUMEN_%"),
+                arrayOf("Pictures/Lumenlab%"),
                 "${MediaStore.Images.Media.DATE_ADDED} DESC",
             )?.use { cursor ->
                 if (cursor.moveToFirst()) {

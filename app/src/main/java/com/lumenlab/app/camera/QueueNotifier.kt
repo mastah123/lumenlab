@@ -15,7 +15,7 @@ import com.lumenlab.app.MainActivity
 
 /** The notification that shows the queue's progress, and the one that says it is finished. */
 object QueueNotifier {
-    private const val CHANNEL = "queue"
+    private const val CHANNEL = "queue_progress"
     private const val DONE_CHANNEL = "queue_done"
     const val ID = 1002
     private const val DONE_ID = 1003
@@ -23,7 +23,10 @@ object QueueNotifier {
     private fun ensureChannels(context: Context) {
         if (Build.VERSION.SDK_INT < 26) return
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, "Queue", NotificationManager.IMPORTANCE_LOW))
+        // Default importance, so the progress is shown in the main part of the notification shade and not hidden under "silent".
+        // The first version of this channel was created quiet and cannot be changed afterwards, so it is replaced.
+        manager.deleteNotificationChannel("queue")
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, "Queue", NotificationManager.IMPORTANCE_DEFAULT).apply { setSound(null, null); enableVibration(false) })
         manager.createNotificationChannel(NotificationChannel(DONE_CHANNEL, "Queue finished", NotificationManager.IMPORTANCE_DEFAULT))
     }
 

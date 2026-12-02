@@ -36,6 +36,7 @@ data class AppSettings(
     val redMode: Boolean = false,
     val frameCount: Int = 1,
     val timerSeconds: Int = 0,
+    val trailsTimerSeconds: Int = 5,
     val stackBatch: Int = -1,
     val deleteOriginals: Boolean = false,
     val askOriginals: Boolean = false,
@@ -77,6 +78,7 @@ object SettingsStore {
             redMode = p.getBoolean("red_mode", d.redMode),
             frameCount = p.getInt("frame_count", d.frameCount),
             timerSeconds = p.getInt("timer_seconds", d.timerSeconds),
+            trailsTimerSeconds = p.getInt("trails_timer_seconds", d.trailsTimerSeconds),
             stackBatch = p.getInt("stack_batch", d.stackBatch),
             deleteOriginals = if (p.contains("delete_originals")) p.getBoolean("delete_originals", false) else legacy == "Delete",
             askOriginals = if (p.contains("ask_originals")) p.getBoolean("ask_originals", false) else legacy == "Ask",
@@ -102,6 +104,7 @@ object SettingsStore {
             .putBoolean("red_mode", s.redMode)
             .putInt("frame_count", s.frameCount)
             .putInt("timer_seconds", s.timerSeconds)
+            .putInt("trails_timer_seconds", s.trailsTimerSeconds)
             .putInt("stack_batch", s.stackBatch)
             .putBoolean("delete_originals", s.deleteOriginals)
             .putBoolean("ask_originals", s.askOriginals)

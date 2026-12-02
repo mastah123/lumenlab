@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
+import android.os.PowerManager
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import java.util.concurrent.Executors
@@ -99,6 +100,7 @@ object ProcessQueue {
         _items.value = _items.value + QueueItem(id, title, QueueState.Waiting)
         channel.trySend(Pending(id, app, block))
         startService(app)
+        holdAwake(app, true)
         if (!workerStarted) {
             workerStarted = true
             scope.launch { for (p in channel) runOne(p) }
@@ -199,6 +201,25 @@ object ProcessQueue {
         }
     }
 
+    private var wakeLock: PowerManager.WakeLock? = null
+
+    /** Keeps the processor awake while shots are merged, so the work goes on with the screen off or the app closed. */
+    @Synchronized
+    private fun holdAwake(context: Context, on: Boolean) {
+        runCatching {
+            if (on) {
+                if (wakeLock == null) {
+                    val power = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+                    wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "lumenlab:queue")
+                }
+                // Refreshed on every new shot; the timeout is only a safety net in case something goes wrong.
+                wakeLock?.acquire(30 * 60 * 1000L)
+            } else {
+                wakeLock?.let { if (it.isHeld) it.release() }
+            }
+        }
+    }
+
     private fun startService(context: Context) {
         try {
             ContextCompat.startForegroundService(context, Intent(context, QueueService::class.java))
@@ -227,8 +248,10 @@ object ProcessQueue {
             failedSinceIdle = 0
             counts
         }
+        holdAwake(context, false)
         context.stopService(Intent(context, QueueService::class.java))
         QueueNotifier.clear(context)
-        if (done + failed > 0 && notifyDone) QueueNotifier.finished(context, QueuePolicy.finishedText(done, failed))
+        // With the app closed there is nobody watching, so the notification no longer depends on the setting.
+        if (done + failed > 0 && (notifyDone || !AppState.foreground)) QueueNotifier.finished(context, QueuePolicy.finishedText(done, failed))
     }
 }

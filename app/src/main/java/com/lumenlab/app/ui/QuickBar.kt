@@ -121,6 +121,7 @@ fun QuickBar(
     showTimer: Boolean = true,
     enabled: Boolean = true,
     onPlanner: (() -> Unit)? = null,
+    trailsTimer: Boolean = false,
 ) {
     val update = LocalUpdateSettings.current
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -128,11 +129,12 @@ fun QuickBar(
             PopIcon(flashIcon(flash), "Flash", flash != FlashMode.Off, enabled, null, flashChoices, { it == flash }, ::flashName, onFlash)
         }
         if (showTimer) {
-            val timer = settings.timerSeconds
+            // Star trails keep their own timer, which starts at 5 seconds, so it does not change the other modes.
+            val timer = if (trailsTimer) settings.trailsTimerSeconds else settings.timerSeconds
             PopIcon(
                 Icons.Filled.Timer, "Timer", timer > 0, enabled, if (timer > 0) "${timer}s" else null,
                 TIMER_CHOICES, { it == timer }, { if (it == 0) "Off" else "$it seconds" },
-            ) { update(settings.copy(timerSeconds = it)) }
+            ) { update(if (trailsTimer) settings.copy(trailsTimerSeconds = it) else settings.copy(timerSeconds = it)) }
         }
         PopIcon(
             if (settings.grid == 0) Icons.Filled.GridOff else Icons.Filled.GridOn, "Grid", settings.grid != 0, enabled, null,

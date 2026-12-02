@@ -1,13 +1,19 @@
 package com.lumenlab.app
 
+import android.Manifest
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,8 +55,10 @@ import com.lumenlab.app.ui.PlannerScreen
 import com.lumenlab.app.ui.QueueScreen
 import com.lumenlab.app.ui.LocalOpenGallery
 import com.lumenlab.app.ui.LocalUpdateSettings
+import com.lumenlab.app.camera.Notifier
 import com.lumenlab.app.camera.ProcessQueue
 import com.lumenlab.app.camera.DeviceOrientation
+import com.lumenlab.app.camera.FolderCleanup
 import com.lumenlab.app.ui.ProbeScreen
 import com.lumenlab.app.ui.RawScreen
 import com.lumenlab.app.ui.SettingsScreen
@@ -72,6 +80,9 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         AppState.foreground = true
         DeviceOrientation.start(this)
+        // Clear out folders left empty, so they do not pile up.
+        val appContext = applicationContext
+        Thread { runCatching { FolderCleanup.sweepAll(appContext) } }.start()
     }
 
     override fun onStop() {
@@ -105,6 +116,18 @@ private fun LumenlabApp() {
         ProcessQueue.notifyDone = settings.notifyDone
         ProcessQueue.tempPreset = settings.tempPreset
         AppState.fullResolution = settings.fullResolution
+    }
+    // The first time something is queued, ask to show its progress in a notification. Android 13 and later hide it otherwise.
+    val queued by ProcessQueue.items.collectAsState()
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(queued.isNotEmpty()) {
+        if (queued.isNotEmpty() && Build.VERSION.SDK_INT >= 33 && !Notifier.permitted(context)) {
+            val prefs = context.getSharedPreferences("lumenlab_asked", android.content.Context.MODE_PRIVATE)
+            if (!prefs.getBoolean("notifications", false)) {
+                prefs.edit().putBoolean("notifications", true).apply()
+                askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
     }
     // The app opens on the camera, in NORMAL. The tabs switch modes without leaving the screen.
     var screen by rememberSaveable { mutableStateOf(Screen.Camera) }

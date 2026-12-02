@@ -1,5 +1,9 @@
 package com.lumenlab.app.ui
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,11 +26,15 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lumenlab.app.camera.AppSettings
+import com.lumenlab.app.camera.Notifier
 import com.lumenlab.app.camera.ProcessQueue
 import com.lumenlab.app.camera.QueueItem
 import com.lumenlab.app.camera.QueuePolicy
@@ -63,6 +71,26 @@ fun QueueScreen(settings: AppSettings, onSettings: (AppSettings) -> Unit, onBack
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
             )
+            var allowed by remember { mutableStateOf(Notifier.permitted(context)) }
+            val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                allowed = granted
+                if (!granted) openNotificationSettings(context)
+            }
+            if (!allowed) {
+                Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = colors.surfaceVariant)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Notifications are off", fontWeight = FontWeight.SemiBold, color = colors.onSurface)
+                        Text(
+                            "Allow them to see the queue's progress in the notification shade, also when the app is closed.",
+                            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                        )
+                        Button(onClick = {
+                            if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            else openNotificationSettings(context)
+                        }) { Text("Turn on notifications") }
+                    }
+                }
+            }
             Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = colors.surface)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionTitle("Speed")
@@ -86,6 +114,16 @@ fun QueueScreen(settings: AppSettings, onSettings: (AppSettings) -> Unit, onBack
                 }
             }
         }
+    }
+}
+
+private fun openNotificationSettings(context: android.content.Context) {
+    runCatching {
+        context.startActivity(
+            android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
     }
 }
 

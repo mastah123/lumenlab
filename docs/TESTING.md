@@ -17,6 +17,7 @@ Runs on the JVM, no phone needed. CI runs it before building the APKs.
 | `TimelapseTest` | Frame and clip maths, video size in multiples of 16, bitrate limits, flicker gains, YUV colours, plane strides |
 | `RawStackTest` | Average, outlier rejection from four frames, values above 32767, row stride, noise falls with frames, byte order, orientation, memory check |
 | `QueuePolicyTest` | When work waits for each speed, thread priority, queue room, notification wording |
+| `FolderCleanupTest` | Empty folders removed deepest first, filled folders kept, missing folder |
 | `ParTest` | Parallel row loops visit every row once, small and empty ranges, ordered results |
 | `PanoGuideTest` | Panorama pace, when to fire, goal angle, live strip layout |
 | `SettleCheckTest` | Exposure/ISO match, focus scanning states, frames needed and time limit |
@@ -97,6 +98,13 @@ Not covered by automated tests: Camera2 capture, stacking, panorama and double e
 - [ ] PAINT does not lag during a 5 minute run, and finishing is quick afterwards
 - [ ] Stacking a long ASTRO session is clearly faster than 0.49.0
 - [ ] HDR in a dim room is less grainy than 0.49.0
+- [ ] TRAILS shows a timer icon in the top bar with 5s by default; the run starts after that countdown
+- [ ] Take photos in two different modes: the tile beside the shutter shows the newest of them in every mode and opens the gallery
+- [ ] Delete every photo in a folder in the gallery: the folder disappears from Files too
+- [ ] DOUBLE: take the first photo, press back: it starts again at the first photo
+- [ ] Android 13 or later, fresh install: queue a Night shot, the notification permission is asked once; the progress shows in the notification shade
+- [ ] Refuse the permission, open MORE then Queue: "Turn on notifications" opens the phone's settings
+- [ ] Queue a shot, switch the screen off or swipe the app away: the notification keeps counting and the photo is saved; "Queue finished" appears
 - [ ] Mode tabs scroll sideways and the selected tab stays in view after switching mode
 - [ ] MORE: Stacking Studio, Camera Tester, Phone Check, tests shortcut
 - [ ] Settings: night mode (red), temperature protection, storage options

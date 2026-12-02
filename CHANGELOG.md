@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.53.0] - 2026-12-02
+### Fixed
+- The queue showed no notification on Android 13 and later because the notification permission was only asked for in Settings. It is now asked the first time something is queued, and the Queue screen has a "Turn on notifications" button that opens the phone's notification settings if the permission was refused.
+- The progress notification uses a new channel with default importance, so it appears in the main part of the notification shade instead of under silent notifications.
+- The queue keeps the processor awake while it works (with a 30 minute safety limit), so merging goes on with the screen off or the app closed.
+- When the app is not on screen, the "Queue finished" notification is shown even if the Settings switch is off.
+### Notes
+- The queue keeps working after you swipe the app away from recent apps. It cannot survive Force stop in Android settings, or a phone that kills background apps; the shots waiting then are lost.
+
+## [0.52.0] - 2026-12-02
+### Added
+- TRAILS has its own timer in the top bar, starting at 5 seconds (Off, 2, 5, 10, 20, 30). It no longer uses a fixed 5 second count.
+### Changed
+- The tile beside the shutter is the same in every mode, including PHOTO, ASTRO and TRAILS: it shows the newest photo from any mode and opens the gallery.
+- Deleting in the app, deleting originals after stacking, and every app start remove folders left empty under the Lumenlab folders.
+- Back in DOUBLE starts the double exposure again instead of leaving the screen.
+
 ## [0.51.0] - 2026-12-02
 ### Changed
 - README shortened to a modes table, a short feature list, build, CI and structure. The per-release feature notes live in the CHANGELOG. The build badge now points at the real repository.
