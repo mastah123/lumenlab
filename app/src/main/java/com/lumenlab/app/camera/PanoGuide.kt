@@ -8,6 +8,17 @@ object PanoGuide {
     /** Fastest comfortable turn, in radians per second (about 30 degrees a second). Faster smears the photos. */
     const val MAX_SPEED = 0.52f
 
+    /**
+     * A photo is taken after the phone has turned this fraction of the field of view. It is small on purpose, so a
+     * slow or short turn still adds photos while moving, and neighbouring photos overlap a lot, which stitches well.
+     */
+    const val STEP_FRACTION = 0.3f
+
+    fun captureStep(hFov: Float): Float = hFov * STEP_FRACTION
+
+    /** Most photos kept in one panorama. */
+    const val MAX_FRAMES = 40
+
     /** Goal choices in degrees; 0 means "until the shutter is pressed again". */
     val GOALS = listOf(0, 90, 180, 270, 360)
 
@@ -52,4 +63,24 @@ object PanoGuide {
 
     /** How much to shrink the strip so it fits in [available]. Never enlarges it. */
     fun stripScale(total: Float, available: Float): Float = if (total <= 0f) 1f else (available / max(total, 1f)).coerceAtMost(1f)
+
+    /** One piece of a photo drawn on the live strip: [srcX] and [srcW] in the thumbnail, [dstX] on the strip. */
+    class Slice(val srcX: Float, val srcW: Float, val dstX: Float)
+
+    /**
+     * Cuts each thumbnail so the slices meet edge to edge. Each photo keeps the part of the strip closest to its own
+     * centre, so the strip grows without overlaps while the phone turns, like a panorama being painted.
+     */
+    fun slices(turned: List<Float>, thumbWidth: Float, hFov: Float): List<Slice> {
+        if (turned.isEmpty()) return emptyList()
+        val k = if (hFov <= 0f) 0f else thumbWidth / hFov
+        val centres = turned.map { it * k + thumbWidth / 2f }
+        return centres.indices.map { i ->
+            val left = if (i == 0) centres[i] - thumbWidth / 2f else (centres[i - 1] + centres[i]) / 2f
+            val right = if (i == centres.size - 1) centres[i] + thumbWidth / 2f else (centres[i] + centres[i + 1]) / 2f
+            val from = max(left, centres[i] - thumbWidth / 2f)
+            val to = minOf(right, centres[i] + thumbWidth / 2f)
+            Slice(from - (centres[i] - thumbWidth / 2f), max(0f, to - from), from)
+        }
+    }
 }

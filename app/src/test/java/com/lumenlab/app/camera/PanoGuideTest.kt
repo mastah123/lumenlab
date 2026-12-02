@@ -47,4 +47,41 @@ class PanoGuideTest {
         assertEquals(0.5f, PanoGuide.stripScale(220f, 110f), 1e-4f)
         assertEquals(1f, PanoGuide.stripScale(220f, 400f), 0f)
     }
+
+    @Test
+    fun slicesMeetEdgeToEdgeWithoutGapsOrOverlap() {
+        val turned = listOf(0f, 0.1f, 0.25f, 0.3f)
+        val slices = PanoGuide.slices(turned, 100f, 1f)
+        assertEquals(4, slices.size)
+        for (i in 1 until slices.size) {
+            assertEquals(slices[i - 1].dstX + slices[i - 1].srcW, slices[i].dstX, 0.001f)
+        }
+        // The strip starts at the first photo's left edge and ends at the last photo's right edge.
+        assertEquals(0f, slices.first().dstX, 0.001f)
+        val last = slices.last()
+        assertEquals(0.3f * 100f + 100f, last.dstX + last.srcW, 0.001f)
+    }
+
+    @Test
+    fun aSinglePhotoShowsWhole() {
+        val s = PanoGuide.slices(listOf(0f), 80f, 1f).single()
+        assertEquals(0f, s.srcX, 0.001f)
+        assertEquals(80f, s.srcW, 0.001f)
+    }
+
+    @Test
+    fun slicesStayInsideTheirThumbnail() {
+        val turned = listOf(0f, 0.02f, 0.9f, 1.5f)
+        for (s in PanoGuide.slices(turned, 60f, 1f)) {
+            assertTrue(s.srcX >= 0f && s.srcX + s.srcW <= 60.001f)
+        }
+    }
+
+    @Test
+    fun smallTurnsAreEnoughToTakeAPhoto() {
+        val hFov = 1.0f
+        val step = PanoGuide.captureStep(hFov)
+        assertTrue(step < 0.35f)
+        assertTrue(PanoGuide.shouldFire(false, step, step, 0.1f))
+    }
 }

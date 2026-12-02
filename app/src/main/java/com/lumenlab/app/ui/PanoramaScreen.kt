@@ -95,7 +95,7 @@ import kotlinx.coroutines.withContext
 
 private enum class PanoPhase { Ready, Capturing, Stitching, Done }
 
-private const val MAX_PANO_FRAMES = 16
+private const val MAX_PANO_FRAMES = PanoGuide.MAX_FRAMES
 
 /** Panorama: press the shutter, turn slowly, and photos are taken by themselves at the right spacing. */
 @Composable
@@ -147,7 +147,7 @@ private fun PanoContent(
     var previewError by remember { mutableStateOf<String?>(null) }
 
     val hFov = remember(limits) { Panorama.horizontalFov(limits.camera) }
-    val step = hFov * 0.6f
+    val step = PanoGuide.captureStep(hFov)
     val sensorOk = remember { YawTracker.isAvailable(context) }
     val frames = remember { mutableListOf<Panorama.Frame>() }
 
@@ -523,15 +523,20 @@ private fun BoxScope.PanoLive(
             val first = items.first().bitmap
             val thumbH = size.height
             val thumbW = thumbH * first.width / first.height
-            val offsets = PanoGuide.stripOffsets(items.map { it.turned }, thumbW, hFov)
-            val scale = PanoGuide.stripScale(PanoGuide.stripWidth(offsets, thumbW), size.width)
+            val slices = PanoGuide.slices(items.map { it.turned }, thumbW, hFov)
+            val total = slices.maxOf { it.dstX + it.srcW }
+            val scale = PanoGuide.stripScale(total, size.width)
+            // The strip is the panorama so far: each photo adds only the slice that is new.
             for ((i, item) in items.withIndex()) {
+                val sl = slices[i]
+                val srcX = (sl.srcX / thumbW * item.bitmap.width).roundToInt().coerceIn(0, item.bitmap.width - 1)
+                val srcW = (sl.srcW / thumbW * item.bitmap.width).roundToInt().coerceIn(1, item.bitmap.width - srcX)
                 drawImage(
                     image = item.bitmap.asImageBitmap(),
-                    srcOffset = IntOffset.Zero,
-                    srcSize = IntSize(item.bitmap.width, item.bitmap.height),
-                    dstOffset = IntOffset((offsets[i] * scale).roundToInt(), 0),
-                    dstSize = IntSize((thumbW * scale).roundToInt(), (thumbH * scale).roundToInt()),
+                    srcOffset = IntOffset(srcX, 0),
+                    srcSize = IntSize(srcW, item.bitmap.height),
+                    dstOffset = IntOffset((sl.dstX * scale).roundToInt(), 0),
+                    dstSize = IntSize((sl.srcW * scale).roundToInt().coerceAtLeast(1), (thumbH * scale).roundToInt()),
                 )
             }
         }

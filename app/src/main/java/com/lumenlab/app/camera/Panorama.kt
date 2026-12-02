@@ -24,7 +24,7 @@ object Panorama {
     class Result(val bitmap: Bitmap?, val message: String)
 
     private const val MAX_WIDTH = 9000
-    private const val STEP_FRACTION = 0.65f
+    private const val STEP_FRACTION = PanoGuide.STEP_FRACTION
 
     /** Horizontal field of view of an upright (portrait) photo, from the sensor size and focal length. */
     fun horizontalFov(info: CameraInfo): Float {
@@ -55,31 +55,33 @@ object Panorama {
         // Keep the whole picture under about 9000 pixels wide.
         val frameWidth = min(1600, (MAX_WIDTH / (1f + (total - 1) * STEP_FRACTION)).toInt()).coerceAtLeast(480)
 
-        val warped = ArrayList<IntArray>()
-        val yaws = ArrayList<Float>()
-        var w = 0
-        var h = 0
-        for ((i, frame) in frames.withIndex()) {
-            currentCoroutineContext().ensureActive()
-            onProgress("Preparing frame ${i + 1} of $total", 0.3f * i / total)
-            val decoded = DoubleExposure.decodeUpright(frame.jpeg, frame.rotation, (frameWidth * 1.4f).toInt()) ?: continue
-            val scaled = if (decoded.width == frameWidth) decoded else Bitmap.createScaledBitmap(
-                decoded, frameWidth, (decoded.height * frameWidth.toFloat() / decoded.width).roundToInt(), true,
-            )
-            if (scaled !== decoded) decoded.recycle()
-            if (w == 0) {
-                w = scaled.width
-                h = scaled.height
-            } else if (scaled.width != w || scaled.height != h) {
+        // Every frame is opened, shrunk and bent onto the cylinder on its own core.
+        class Prepared(val px: IntArray, val w: Int, val h: Int, val yaw: Float)
+        val done = java.util.concurrent.atomic.AtomicInteger(0)
+        val prepared = Par.map(total) { i ->
+            val frame = frames[i]
+            val decoded = DoubleExposure.decodeUpright(frame.jpeg, frame.rotation, (frameWidth * 1.4f).toInt())
+            val result = if (decoded == null) null else {
+                val scaled = if (decoded.width == frameWidth) decoded else Bitmap.createScaledBitmap(
+                    decoded, frameWidth, (decoded.height * frameWidth.toFloat() / decoded.width).roundToInt(), true,
+                )
+                if (scaled !== decoded) decoded.recycle()
+                val fw = scaled.width
+                val fh = scaled.height
+                val px = IntArray(fw * fh)
+                scaled.getPixels(px, 0, fw, 0, 0, fw, fh)
                 scaled.recycle()
-                continue
+                Prepared(warpCylinder(px, fw, fh, hFov), fw, fh, frame.yaw)
             }
-            val px = IntArray(w * h)
-            scaled.getPixels(px, 0, w, 0, 0, w, h)
-            scaled.recycle()
-            warped += warpCylinder(px, w, h, hFov)
-            yaws += frame.yaw
-        }
+            onProgress("Preparing frames", 0.3f * done.incrementAndGet() / total)
+            result
+        }.filterNotNull()
+        currentCoroutineContext().ensureActive()
+        val w = prepared.firstOrNull()?.w ?: 0
+        val h = prepared.firstOrNull()?.h ?: 0
+        val usable = prepared.filter { it.w == w && it.h == h }
+        val warped = usable.map { it.px }
+        val yaws = usable.map { it.yaw }
         val n = warped.size
         if (n < 2) return Result(null, "Not enough usable frames.")
 
@@ -91,9 +93,10 @@ object Panorama {
         // Where each frame sits. The turn gives a first guess; the overlap decides the exact spot.
         val xs = IntArray(n)
         val ys = IntArray(n)
-        for (i in 1 until n) {
-            currentCoroutineContext().ensureActive()
-            onProgress("Aligning frame $i of ${n - 1}", 0.3f + 0.3f * i / n)
+        // Each neighbouring pair is compared on its own core; the positions are added up afterwards.
+        val aligned = java.util.concurrent.atomic.AtomicInteger(0)
+        val steps = Par.map(n - 1) { k ->
+            val i = k + 1
             val predicted = (f * (yaws[i] - yaws[i - 1])).roundToInt().coerceIn(-(0.9f * w).toInt(), (0.9f * w).toInt())
             val rangeX = ((if (hasSensor) 0.15f else 0.30f) * w).toInt()
             val rangeY = (0.03f * h).toInt()
@@ -106,9 +109,14 @@ object Panorama {
             val guess = cost(a, b, w, h, margin, predicted, 0)
             // If matching is no better than the guess (plain sky, for example), trust the guess.
             val useGuess = best.third >= guess * 0.97
-            xs[i] = xs[i - 1] + (if (useGuess) predicted else best.first)
-            ys[i] = ys[i - 1] + (if (useGuess) 0 else best.second)
+            onProgress("Aligning frames", 0.3f + 0.3f * aligned.incrementAndGet() / (n - 1))
+            Pair(if (useGuess) predicted else best.first, if (useGuess) 0 else best.second)
         }
+        for (i in 1 until n) {
+            xs[i] = xs[i - 1] + steps[i - 1].first
+            ys[i] = ys[i - 1] + steps[i - 1].second
+        }
+        currentCoroutineContext().ensureActive()
 
         val baseX = xs.min()
         val canvasWidth = xs.max() - baseX + w
@@ -118,43 +126,46 @@ object Panorama {
         if (canvasHeight < 100) return Result(null, "The frames did not line up vertically. Hold the phone level and try again.")
 
         val out = IntArray(canvasWidth * canvasHeight)
-        val cover = IntArray(n)
-        val weight = IntArray(n)
-        val localX = IntArray(n)
-        for (x in 0 until canvasWidth) {
-            if (x % 64 == 0) {
-                currentCoroutineContext().ensureActive()
-                onProgress("Blending", 0.6f + 0.35f * x / canvasWidth)
-            }
-            var count = 0
-            for (i in 0 until n) {
-                val lx = x - (xs[i] - baseX)
-                if (lx in 0 until w) {
-                    cover[count] = i
-                    weight[count] = min(lx + 1, w - lx)
-                    localX[count] = lx
-                    count++
+        val columnsDone = java.util.concurrent.atomic.AtomicInteger(0)
+        Par.rows(canvasWidth) { xFrom, xTo ->
+            val cover = IntArray(n)
+            val weight = IntArray(n)
+            val localX = IntArray(n)
+            for (x in xFrom until xTo) {
+                if (columnsDone.incrementAndGet() % 64 == 0) {
+                    onProgress("Blending", 0.6f + 0.35f * columnsDone.get().coerceAtMost(canvasWidth) / canvasWidth)
                 }
-            }
-            for (y in 0 until canvasHeight) {
-                var r = 0
-                var g = 0
-                var b = 0
-                var sum = 0
-                for (k in 0 until count) {
-                    val i = cover[k]
-                    val p = warped[i][(top + y - ys[i]) * w + localX[k]]
-                    if ((p ushr 24) == 0) continue
-                    val wt = weight[k]
-                    r += wt * ((p shr 16) and 255)
-                    g += wt * ((p shr 8) and 255)
-                    b += wt * (p and 255)
-                    sum += wt
+                var count = 0
+                for (i in 0 until n) {
+                    val lx = x - (xs[i] - baseX)
+                    if (lx in 0 until w) {
+                        cover[count] = i
+                        weight[count] = min(lx + 1, w - lx)
+                        localX[count] = lx
+                        count++
+                    }
                 }
-                out[y * canvasWidth + x] =
-                    if (sum == 0) 0xFF000000.toInt() else (0xFF shl 24) or ((r / sum) shl 16) or ((g / sum) shl 8) or (b / sum)
+                for (y in 0 until canvasHeight) {
+                    var r = 0
+                    var g = 0
+                    var b = 0
+                    var sum = 0
+                    for (k in 0 until count) {
+                        val i = cover[k]
+                        val p = warped[i][(top + y - ys[i]) * w + localX[k]]
+                        if ((p ushr 24) == 0) continue
+                        val wt = weight[k]
+                        r += wt * ((p shr 16) and 255)
+                        g += wt * ((p shr 8) and 255)
+                        b += wt * (p and 255)
+                        sum += wt
+                    }
+                    out[y * canvasWidth + x] =
+                        if (sum == 0) 0xFF000000.toInt() else (0xFF shl 24) or ((r / sum) shl 16) or ((g / sum) shl 8) or (b / sum)
+                }
             }
         }
+        currentCoroutineContext().ensureActive()
         val bitmap = Bitmap.createBitmap(canvasWidth, canvasHeight, Bitmap.Config.ARGB_8888)
         bitmap.setPixels(out, 0, canvasWidth, 0, 0, canvasWidth, canvasHeight)
         return Result(bitmap, "Stitched $n frames.")

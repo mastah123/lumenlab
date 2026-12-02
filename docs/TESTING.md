@@ -18,6 +18,7 @@ Runs on the JVM, no phone needed. CI runs it before building the APKs.
 | `RawStackTest` | Average, outlier rejection from four frames, values above 32767, row stride, noise falls with frames, byte order, orientation, memory check |
 | `QueuePolicyTest` | When work waits for each speed, thread priority, queue room, notification wording |
 | `FolderCleanupTest` | Empty folders removed deepest first, filled folders kept, missing folder |
+| `PanoGuideTest` slices | Live strip slices meet edge to edge, stay inside their photo, small turns fire a photo |
 | `FocusStackTest` warp row | Warping a tall picture matches a plain copy shifted by whole pixels |
 | `ParTest` | Parallel row loops visit every row once, small and empty ranges, ordered results |
 | `PanoGuideTest` | Panorama pace, when to fire, goal angle, live strip layout |
@@ -108,6 +109,7 @@ Not covered by automated tests: Camera2 capture, stacking, panorama and double e
 - [ ] Queue a shot, switch the screen off or swipe the app away: the notification keeps counting and the photo is saved; "Queue finished" appears
 - [ ] Queue a Night handheld shot with Fast speed: it finishes clearly faster than before and the result looks the same; with Saver it stays slower but the phone does not get hot
 - [ ] Queue HDR, Focus, Super resolution and Moon and check each result is saved and not different in quality; cancel a running job and check it stops
+- [ ] Panorama: turn only a little and slowly, photos are still added and the strip grows as one picture; the final panorama is saved and not slower to join than before
 - [ ] Mode tabs scroll sideways and the selected tab stays in view after switching mode
 - [ ] MORE: Stacking Studio, Camera Tester, Phone Check, tests shortcut
 - [ ] Settings: night mode (red), temperature protection, storage options

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.55.0] - 2026-12-02
+### Changed
+- Panorama takes a photo after a much smaller turn (30% of the view instead of 60%), so even a short or slow movement adds photos while you move, and the photos overlap more, which stitches better. Up to 40 photos per panorama.
+- The live strip is now the panorama building up: each photo adds only its new slice, edge to edge, instead of overlapping thumbnails.
+- Joining the photos is faster: opening and bending frames, lining up neighbouring frames and blending all run on every core.
+
 ## [0.54.0] - 2026-12-02
 ### Changed
 - Queued processing is much faster, most of all Night handheld. Lining up photos (the slowest step), warping, merging, focus weighting and the Super resolution merge now use all processor cores, and the next photo is opened while the current one is being merged.
