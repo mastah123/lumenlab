@@ -17,6 +17,7 @@ Runs on the JVM, no phone needed. CI runs it before building the APKs.
 | `TimelapseTest` | Frame and clip maths, video size in multiples of 16, bitrate limits, flicker gains, YUV colours, plane strides |
 | `RawStackTest` | Average, outlier rejection from four frames, values above 32767, row stride, noise falls with frames, byte order, orientation, memory check |
 | `QueuePolicyTest` | When work waits for each speed, thread priority, queue room, notification wording |
+| `ParTest` | Parallel row loops visit every row once, small and empty ranges, ordered results |
 | `PanoGuideTest` | Panorama pace, when to fire, goal angle, live strip layout |
 | `SettleCheckTest` | Exposure/ISO match, focus scanning states, frames needed and time limit |
 | `ExifPatchTest` | Orientation tag rewrite in little and big-endian EXIF, missing tag, non-JPEG |
@@ -92,6 +93,10 @@ Not covered by automated tests: Camera2 capture, stacking, panorama and double e
 - [ ] Panorama with Angle Free still ends when the shutter is pressed; the stitched result is saved and opens in the gallery
 - [ ] PAINT shows Time, Each photo and ISO in the option strip over the preview, and the preview keeps the same size as in other modes
 - [ ] The Settings icon looks and sits the same in the top bar of every mode
+- [ ] Press stop after 2 photos in NIGHT, MOON, FOCUS, SUPER, MILKY: the photos taken so far are processed and saved
+- [ ] PAINT does not lag during a 5 minute run, and finishing is quick afterwards
+- [ ] Stacking a long ASTRO session is clearly faster than 0.49.0
+- [ ] HDR in a dim room is less grainy than 0.49.0
 - [ ] Mode tabs scroll sideways and the selected tab stays in view after switching mode
 - [ ] MORE: Stacking Studio, Camera Tester, Phone Check, tests shortcut
 - [ ] Settings: night mode (red), temperature protection, storage options

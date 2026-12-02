@@ -359,7 +359,7 @@ private fun MilkyContent(
                 controller.update(s)
                 controller.awaitSettled(s)
                 while (taken < wanted) {
-                    if (stopEarly && taken >= 3) break
+                    if (stopEarly && taken >= 2) break
                     val outcome = controller.capture(s, cfg.sensorOrientation, false)
                     if (outcome != null) {
                         queue.send(outcome.jpeg)

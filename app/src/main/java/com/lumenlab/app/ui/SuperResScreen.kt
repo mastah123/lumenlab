@@ -210,7 +210,7 @@ private fun SuperContent(
                 // Lock exposure and white balance, so every photo matches.
                 controller.update(auto.copy(lock = true))
                 controller.awaitSettled(auto.copy(lock = true))
-                while (jpegs.size < wanted && !(stopEarly && jpegs.size >= 3)) {
+                while (jpegs.size < wanted && !(stopEarly && jpegs.size >= 2)) {
                     val outcome = controller.capture(auto.copy(lock = true), cfg.sensorOrientation, false)
                     if (outcome == null) { delay(150); if (!ready) break else continue }
                     jpegs.add(outcome.jpeg)

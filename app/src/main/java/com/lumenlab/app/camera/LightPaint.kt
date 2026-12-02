@@ -11,8 +11,17 @@ object LightPaint {
     /** Pause between photos that the camera needs, used to estimate how many photos fit in the time. */
     const val OVERHEAD_NS = 250_000_000L
 
+    /** Most photos in one painting. More only slows the phone down; the trails are already complete. */
+    const val MAX_FRAMES = 300
+
+    /** Photos that may wait to be merged while the next one is taken. When the phone falls behind, shooting waits. */
+    const val MAX_WAITING = 4
+
+    /** Longest side the photos are merged at. Trails do not need the full sensor size. */
+    const val MERGE_SIDE = 1600
+
     fun framesFor(durationSeconds: Int, frameNs: Long): Int =
-        ((durationSeconds * 1_000_000_000L) / (frameNs + OVERHEAD_NS)).toInt().coerceAtLeast(1)
+        ((durationSeconds * 1_000_000_000L) / (frameNs + OVERHEAD_NS)).toInt().coerceIn(1, MAX_FRAMES)
 
     /** ISO for the chosen step, kept inside what the camera allows. */
     fun iso(wanted: Int, minIso: Int, maxIso: Int): Int = wanted.coerceIn(minIso, maxIso)
@@ -28,7 +37,8 @@ object LightPaint {
 
         fun add(img: IntArray) {
             val scale = 255f / (255 - floor)
-            for (i in 0 until w * h) {
+            Par.rows(h) { y0, y1 ->
+              for (i in y0 * w until y1 * w) {
                 val p = img[i]
                 val cur = px[i]
                 var r = ((p shr 16) and 0xFF) - floor
@@ -41,6 +51,7 @@ object LightPaint {
                     (max(r, (cur shr 16) and 0xFF) shl 16) or
                     (max(g, (cur shr 8) and 0xFF) shl 8) or
                     max(b, cur and 0xFF)
+              }
             }
             count++
         }

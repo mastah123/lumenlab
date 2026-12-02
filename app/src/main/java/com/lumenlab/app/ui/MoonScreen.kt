@@ -229,7 +229,7 @@ private fun MoonContent(
                 controller.update(s)
                 controller.awaitSettled(s)
                 while (jpegs.size < wanted) {
-                    if (stopEarly && jpegs.size >= 3) break
+                    if (stopEarly && jpegs.size >= 2) break
                     val outcome = controller.capture(s, cfg.sensorOrientation, false)
                     if (outcome != null) {
                         jpegs.add(outcome.jpeg)

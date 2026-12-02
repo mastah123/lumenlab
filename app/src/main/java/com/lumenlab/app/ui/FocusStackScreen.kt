@@ -227,7 +227,7 @@ private fun FocusContent(
             val jpegs = ArrayList<ByteArray>()
             try {
                 for (d in steps) {
-                    if (stopEarly && jpegs.size >= 3) break
+                    if (stopEarly && jpegs.size >= 2) break
                     // Exposure and focus are set by hand, so every photo matches except where it is focused.
                     val s = ManualSettings(manual = true, exposureNs = exposureNs, iso = iso, focusDiopters = d, lock = true)
                     controller.update(s)

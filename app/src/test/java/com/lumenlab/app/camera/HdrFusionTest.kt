@@ -122,4 +122,25 @@ class HdrFusionTest {
         for (i in na.indices step 97) assertEquals(na[i], nb[i], 1e-3f)
         assertEquals(1000, HdrFuser.normalise(FloatArray(1000) { 5f }).size)
     }
+
+    @Test fun noiseDoesNotWinTheWeight() {
+        val w = 40
+        val h = 40
+        fun gray(v: Int) = (0xFF shl 24) or (v shl 16) or (v shl 8) or v
+        val clean = IntArray(w * h) { gray(40) }
+        val noisy = IntArray(w * h) { gray(if ((it % w + it / w) % 2 == 0) 48 else 32) }
+        val a = HdrFuser.weightMap(clean, w, h).average()
+        val b = HdrFuser.weightMap(noisy, w, h).average()
+        assertTrue("noisy photo must not count much more than the clean one", b < a * 2)
+    }
+
+    @Test fun boxBlurKeepsFlatAreasAndSmoothsNoise() {
+        val w = 8
+        val h = 8
+        val flat = FloatArray(w * h) { 0.5f }
+        assertEquals(0.5f, HdrFuser.boxBlur3(flat, w, h)[27], 1e-5f)
+        val checker = FloatArray(w * h) { if ((it % w + it / w) % 2 == 0) 1f else 0f }
+        val out = HdrFuser.boxBlur3(checker, w, h)
+        assertTrue(out[27] in 0.4f..0.6f)
+    }
 }

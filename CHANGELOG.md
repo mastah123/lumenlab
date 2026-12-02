@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.50.0] - 2026-12-02
+### Fixed
+- Stop in NIGHT, MOON, FOCUS, SUPER and MILKY was ignored until 3 photos existed. It now works from 2 photos and processes what was taken.
+- HDR grain: detail and colour are now judged on a blurred copy of each photo, so the noisiest (brightest, highest ISO) photo no longer wins in dark areas.
+- PAINT lag: at most 300 photos, merged at a smaller size (1600 px), the live trail updates less often and is smaller, and shooting waits when more than 4 photos are waiting to be merged.
+### Changed
+- Stacking and HDR use all processor cores for the pixel work (new Par helper): stacking accumulation, HDR weights, pyramids and final image, and the light painting merge.
+
 ## [0.49.0] - 2026-12-01
 ### Changed
 - PAINT options (Time, Each photo, ISO) use the same strip and slider over the preview as every other mode; the old chip block that changed the layout is gone.

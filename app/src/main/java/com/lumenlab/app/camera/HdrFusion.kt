@@ -109,12 +109,16 @@ class HdrFuser(val w: Int, val h: Int) {
             }
             cur
         }
-        return IntArray(w * h) { i ->
-            val r = (planes[0][i] * 255f + 0.5f).toInt().coerceIn(0, 255)
-            val g = (planes[1][i] * 255f + 0.5f).toInt().coerceIn(0, 255)
-            val b = (planes[2][i] * 255f + 0.5f).toInt().coerceIn(0, 255)
-            (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+        val result = IntArray(w * h)
+        Par.rows(h) { y0, y1 ->
+            for (i in y0 * w until y1 * w) {
+                val r = (planes[0][i] * 255f + 0.5f).toInt().coerceIn(0, 255)
+                val g = (planes[1][i] * 255f + 0.5f).toInt().coerceIn(0, 255)
+                val b = (planes[2][i] * 255f + 0.5f).toInt().coerceIn(0, 255)
+                result[i] = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+            }
         }
+        return result
     }
 
     private fun gaussian(base: FloatArray): List<FloatArray> {
@@ -136,30 +140,75 @@ class HdrFuser(val w: Int, val h: Int) {
             return FloatArray(luma.size) { ((luma[it] - mean) / sd).toFloat() }
         }
 
-        /** How much each pixel should count: detail, colour and being neither too dark nor too bright all raise it. */
+        /**
+         * How much each pixel should count: detail, colour and being neither too dark nor too bright all raise it.
+         * Detail and colour are measured on a slightly blurred copy, because sensor noise looks like both. Without
+         * that the noisiest photo (the brightest one, shot at the highest ISO) wins in dark areas and the result is grainy.
+         */
         fun weightMap(img: IntArray, w: Int, h: Int): FloatArray {
-            val gray = FloatArray(w * h)
             val out = FloatArray(w * h)
-            for (i in img.indices) {
-                val p = img[i]
-                gray[i] = (((p shr 16) and 0xFF) * 0.299f + ((p shr 8) and 0xFF) * 0.587f + (p and 0xFF) * 0.114f) / 255f
-            }
-            for (y in 0 until h) {
-                for (x in 0 until w) {
-                    val i = y * w + x
+            val rp = FloatArray(w * h)
+            val gp = FloatArray(w * h)
+            val bp = FloatArray(w * h)
+            Par.rows(h) { y0, y1 ->
+                for (i in y0 * w until y1 * w) {
                     val p = img[i]
-                    val r = ((p shr 16) and 0xFF) / 255f
-                    val g = ((p shr 8) and 0xFF) / 255f
-                    val b = (p and 0xFF) / 255f
-                    val contrast = if (x in 1 until w - 1 && y in 1 until h - 1) {
-                        abs(4 * gray[i] - gray[i - 1] - gray[i + 1] - gray[i - w] - gray[i + w])
-                    } else 0f
-                    val mean = (r + g + b) / 3f
-                    val saturation = sqrt(((r - mean) * (r - mean) + (g - mean) * (g - mean) + (b - mean) * (b - mean)) / 3f)
-                    val well = exp(-((r - 0.5f) * (r - 0.5f)) / 0.08f) *
-                        exp(-((g - 0.5f) * (g - 0.5f)) / 0.08f) *
-                        exp(-((b - 0.5f) * (b - 0.5f)) / 0.08f)
-                    out[i] = (contrast + 0.02f) * (saturation + 0.05f) * (well + 1e-4f)
+                    rp[i] = ((p shr 16) and 0xFF) / 255f
+                    gp[i] = ((p shr 8) and 0xFF) / 255f
+                    bp[i] = (p and 0xFF) / 255f
+                }
+            }
+            // The exposure term uses the real values; the others use a 3 by 3 average.
+            val rb = boxBlur3(rp, w, h)
+            val gb = boxBlur3(gp, w, h)
+            val bb = boxBlur3(bp, w, h)
+            val gray = FloatArray(w * h)
+            Par.rows(h) { y0, y1 ->
+                for (i in y0 * w until y1 * w) gray[i] = rb[i] * 0.299f + gb[i] * 0.587f + bb[i] * 0.114f
+            }
+            // Detail is judged after a second blur: real edges survive it, single-pixel noise does not.
+            val grayBlurred = boxBlur3(gray, w, h)
+            Par.rows(h) { y0, y1 ->
+                for (y in y0 until y1) {
+                    for (x in 0 until w) {
+                        val i = y * w + x
+                        val r = rp[i]
+                        val g = gp[i]
+                        val b = bp[i]
+                        val contrast = if (x in 1 until w - 1 && y in 1 until h - 1) {
+                            abs(4 * grayBlurred[i] - grayBlurred[i - 1] - grayBlurred[i + 1] - grayBlurred[i - w] - grayBlurred[i + w])
+                        } else 0f
+                        val mean = (rb[i] + gb[i] + bb[i]) / 3f
+                        val saturation = sqrt(((rb[i] - mean) * (rb[i] - mean) + (gb[i] - mean) * (gb[i] - mean) + (bb[i] - mean) * (bb[i] - mean)) / 3f)
+                        val well = exp(-((r - 0.5f) * (r - 0.5f)) / 0.08f) *
+                            exp(-((g - 0.5f) * (g - 0.5f)) / 0.08f) *
+                            exp(-((b - 0.5f) * (b - 0.5f)) / 0.08f)
+                        out[i] = (contrast + 0.02f) * (saturation + 0.05f) * (well + 1e-4f)
+                    }
+                }
+            }
+            return out
+        }
+
+        /** Average of each pixel and its 8 neighbours (edges use what exists). */
+        fun boxBlur3(src: FloatArray, w: Int, h: Int): FloatArray {
+            val tmp = FloatArray(w * h)
+            val out = FloatArray(w * h)
+            Par.rows(h) { y0, y1 ->
+                for (y in y0 until y1) {
+                    val row = y * w
+                    for (x in 0 until w) {
+                        val xm = if (x > 0) x - 1 else 0
+                        val xp = if (x < w - 1) x + 1 else w - 1
+                        tmp[row + x] = (src[row + xm] + src[row + x] + src[row + xp]) / 3f
+                    }
+                }
+            }
+            Par.rows(h) { y0, y1 ->
+                for (y in y0 until y1) {
+                    val ym = if (y > 0) y - 1 else 0
+                    val yp = if (y < h - 1) y + 1 else h - 1
+                    for (x in 0 until w) out[y * w + x] = (tmp[ym * w + x] + tmp[y * w + x] + tmp[yp * w + x]) / 3f
                 }
             }
             return out
@@ -169,21 +218,25 @@ class HdrFuser(val w: Int, val h: Int) {
         fun reduce(src: FloatArray, w: Int, h: Int): FloatArray {
             val k = floatArrayOf(1f, 4f, 6f, 4f, 1f)
             val tmp = FloatArray(w * h)
-            for (y in 0 until h) {
-                for (x in 0 until w) {
-                    var s = 0f
-                    for (j in -2..2) s += k[j + 2] * src[y * w + (x + j).coerceIn(0, w - 1)]
-                    tmp[y * w + x] = s / 16f
+            Par.rows(h) { y0, y1 ->
+                for (y in y0 until y1) {
+                    for (x in 0 until w) {
+                        var s = 0f
+                        for (j in -2..2) s += k[j + 2] * src[y * w + (x + j).coerceIn(0, w - 1)]
+                        tmp[y * w + x] = s / 16f
+                    }
                 }
             }
             val dw = (w + 1) / 2
             val dh = (h + 1) / 2
             val out = FloatArray(dw * dh)
-            for (y in 0 until dh) {
-                for (x in 0 until dw) {
-                    var s = 0f
-                    for (j in -2..2) s += k[j + 2] * tmp[((2 * y + j).coerceIn(0, h - 1)) * w + min(2 * x, w - 1)]
-                    out[y * dw + x] = s / 16f
+            Par.rows(dh) { y0, y1 ->
+                for (y in y0 until y1) {
+                    for (x in 0 until dw) {
+                        var s = 0f
+                        for (j in -2..2) s += k[j + 2] * tmp[((2 * y + j).coerceIn(0, h - 1)) * w + min(2 * x, w - 1)]
+                        out[y * dw + x] = s / 16f
+                    }
                 }
             }
             return out
@@ -192,7 +245,8 @@ class HdrFuser(val w: Int, val h: Int) {
         /** Smoothly enlarge to [dw] by [dh]. */
         fun expand(src: FloatArray, sw: Int, sh: Int, dw: Int, dh: Int): FloatArray {
             val out = FloatArray(dw * dh)
-            for (y in 0 until dh) {
+            Par.rows(dh) { yStart, yEnd ->
+            for (y in yStart until yEnd) {
                 val fy = ((y + 0.5f) * sh / dh - 0.5f).coerceIn(0f, (sh - 1).toFloat())
                 val y0 = min(fy.toInt(), max(sh - 2, 0))
                 val ty = if (sh > 1) fy - y0 else 0f
@@ -205,6 +259,7 @@ class HdrFuser(val w: Int, val h: Int) {
                     out[y * dw + x] = (src[y0 * sw + x0] * (1 - tx) + src[y0 * sw + x1] * tx) * (1 - ty) +
                         (src[y1 * sw + x0] * (1 - tx) + src[y1 * sw + x1] * tx) * ty
                 }
+            }
             }
             return out
         }

@@ -212,17 +212,22 @@ object Stacker {
                     shiftY = 0
                     darkNow = null
                 }
-                for (oy in 0 until ih) {
-                    val rowBase = (oy + y0 - shiftY) * width + (x0 - shiftX)
+                val srcNow = src
+                val shX = shiftX
+                val shY = shiftY
+                val dkNow = darkNow
+                Par.rows(ih) { rowStart, rowEnd ->
+                for (oy in rowStart until rowEnd) {
+                    val rowBase = (oy + y0 - shY) * width + (x0 - shX)
                     var d = oy * iw * 3
                     for (ox in 0 until iw) {
                         val index = rowBase + ox
-                        val px = src[index]
+                        val px = srcNow[index]
                         var r = (px shr 16) and 0xFF
                         var g = (px shr 8) and 0xFF
                         var b = px and 0xFF
-                        if (darkNow != null) {
-                            val q = darkNow[index]
+                        if (dkNow != null) {
+                            val q = dkNow[index]
                             r = max(0, r - ((q shr 16) and 0xFF))
                             g = max(0, g - ((q shr 8) and 0xFF))
                             b = max(0, b - (q and 0xFF))
@@ -246,6 +251,7 @@ object Stacker {
                         }
                         d += 3
                     }
+                }
                 }
                 usedRefs += p.ref
                 usedWeight += wgt

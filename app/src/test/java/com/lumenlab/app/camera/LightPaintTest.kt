@@ -68,6 +68,7 @@ class LightPaintTest {
     fun framesAndIso() {
         assertEquals(48, LightPaint.framesFor(60, 1_000_000_000L))
         assertEquals(1, LightPaint.framesFor(0, 1_000_000_000L))
+        assertEquals(LightPaint.MAX_FRAMES, LightPaint.framesFor(3600, 500_000_000L))
         assertEquals(400, LightPaint.iso(400, 100, 3200))
         assertEquals(800, LightPaint.iso(400, 800, 3200))
     }

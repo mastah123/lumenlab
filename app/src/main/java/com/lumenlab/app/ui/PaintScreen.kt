@@ -227,11 +227,13 @@ private fun PaintContent(
             var height = 0
             var accum: LightPaint.Accumulator? = null
             val queue = Channel<ByteArray>(Channel.UNLIMITED)
+            val waiting = java.util.concurrent.atomic.AtomicInteger(0)
             // Each photo is merged in the background while the next one is being taken, so trails have few gaps.
             val worker = launch(Dispatchers.Default) {
                 try {
                     for (jpeg in queue) {
-                        val bmp = DoubleExposure.decodeUpright(jpeg, cfg.sensorOrientation, 2000) ?: continue
+                        val bmp = DoubleExposure.decodeUpright(jpeg, cfg.sensorOrientation, LightPaint.MERGE_SIDE)
+                        if (bmp == null) { waiting.decrementAndGet(); continue }
                         if (accum == null) {
                             width = bmp.width
                             height = bmp.height
@@ -242,12 +244,13 @@ private fun PaintContent(
                             bmp.getPixels(px, 0, width, 0, 0, width, height)
                             val a = accum!!
                             a.add(px)
-                            if (a.count % 3 == 1) {
-                                val (small, pw, ph) = a.preview(720)
+                            if (a.count % 4 == 1) {
+                                val (small, pw, ph) = a.preview(480)
                                 liveTrail = Bitmap.createBitmap(small, pw, ph, Bitmap.Config.ARGB_8888)
                             }
                         }
                         bmp.recycle()
+                        waiting.decrementAndGet()
                     }
                 } catch (e: CancellationException) {
                     throw e
@@ -261,10 +264,14 @@ private fun PaintContent(
                 val s = ManualSettings(manual = true, exposureNs = exposureNs, iso = iso, focusDiopters = 0f, autoFocus = true, lock = true)
                 controller.update(s)
                 controller.awaitSettled(s)
-                while (SystemClock.elapsedRealtime() - startedAt < seconds * 1000L) {
+                while (SystemClock.elapsedRealtime() - startedAt < seconds * 1000L && taken < wanted) {
+                    if (stopEarly) break
+                    // Do not pile up photos faster than the phone can merge them; that is what made the screen lag.
+                    while (waiting.get() >= LightPaint.MAX_WAITING && !stopEarly) delay(30)
                     if (stopEarly) break
                     val outcome = controller.capture(s, cfg.sensorOrientation, false)
                     if (outcome != null) {
+                        waiting.incrementAndGet()
                         queue.send(outcome.jpeg)
                         taken++
                     } else if (++failures > 3) break
