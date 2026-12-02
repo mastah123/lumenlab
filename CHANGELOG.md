@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.54.0] - 2026-12-02
+### Changed
+- Queued processing is much faster, most of all Night handheld. Lining up photos (the slowest step), warping, merging, focus weighting and the Super resolution merge now use all processor cores, and the next photo is opened while the current one is being merged.
+- Scoring and opening photos for Night and Super resolution run on all cores at once. Moon opens and searches the next photo while cropping the current one.
+- Work on extra cores keeps the priority of the queue speed setting, so Balanced and Saver stay gentle on the phone.
+- A cancelled queue job now stops cleanly even while it is running on several cores.
+
 ## [0.53.0] - 2026-12-02
 ### Fixed
 - The queue showed no notification on Android 13 and later because the notification permission was only asked for in Settings. It is now asked the first time something is queued, and the Queue screen has a "Turn on notifications" button that opens the phone's notification settings if the permission was refused.

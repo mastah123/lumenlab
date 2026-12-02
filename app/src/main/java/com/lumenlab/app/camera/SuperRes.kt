@@ -64,7 +64,20 @@ object SuperRes {
         return out
     }
 
-    /** Finds the shift of [frame] against [ref]: a coarse search on small copies, then a whole pixel search, then sub-pixel refinement. */
+    /** Adds up per-chunk results in chunk order, so the total does not depend on which thread finished first. */
+    private fun total(parts: java.util.concurrent.ConcurrentHashMap<Int, DoubleArray>, size: Int): DoubleArray {
+        val out = DoubleArray(size)
+        for (key in parts.keys.sorted()) {
+            val part = parts.getValue(key)
+            for (i in 0 until size) out[i] += part[i]
+        }
+        return out
+    }
+
+    /**
+     * Finds the shift of [frame] against [ref]: a coarse search on small copies, then a whole pixel search, then
+     * sub-pixel refinement. Each search runs on all processor cores; the answer is the same as on one core.
+     */
     fun estimateShift(ref: FloatArray, frame: FloatArray, w: Int, h: Int): Shift {
         // 1. Coarse, on copies a quarter the size.
         val cw = w / 4
@@ -73,20 +86,27 @@ object SuperRes {
         val fc = downscale(frame, w, h, 4)
         val r = max(1, min(12, min(cw, ch) / 4))
         class Candidate(val score: Double, val dx: Int, val dy: Int)
-        val all = ArrayList<Candidate>()
-        for (dy in -r..r) {
-            for (dx in -r..r) {
-                var sad = 0.0
-                var n = 0
-                for (y in r until ch - r) {
-                    for (x in r until cw - r) {
-                        sad += abs(rc[y * cw + x] - fc[(y + dy) * cw + x + dx])
-                        n++
+        val side = 2 * r + 1
+        val coarse = DoubleArray(side * side)
+        Par.rows(side) { from, to ->
+            for (jy in from until to) {
+                val dy = jy - r
+                for (jx in 0 until side) {
+                    val dx = jx - r
+                    var sad = 0.0
+                    var n = 0
+                    for (y in r until ch - r) {
+                        for (x in r until cw - r) {
+                            sad += abs(rc[y * cw + x] - fc[(y + dy) * cw + x + dx])
+                            n++
+                        }
                     }
+                    coarse[jy * side + jx] = if (n == 0) Double.MAX_VALUE else sad / n
                 }
-                all += Candidate(if (n == 0) Double.MAX_VALUE else sad / n, dx, dy)
             }
         }
+        val all = ArrayList<Candidate>()
+        for (jy in 0 until side) for (jx in 0 until side) all += Candidate(coarse[jy * side + jx], jx - r, jy - r)
         all.sortBy { it.score }
         // Repeating patterns (fences, tiles) give several look-alike answers, so the best few are tried properly.
         val picked = ArrayList<Candidate>()
@@ -97,42 +117,63 @@ object SuperRes {
 
         // 2. Whole pixel search around each coarse answer. The best score wins.
         val m = max(8, (picked.maxOf { max(abs(it.dx), abs(it.dy)) } * 4 + 6))
+        val tries = picked.size * 49
+        val fine = DoubleArray(tries)
+        Par.rows(tries) { from, to ->
+            for (k in from until to) {
+                val cand = picked[k / 49]
+                val j = (k % 49) / 7 - 3
+                val i = (k % 49) % 7 - 3
+                val tx = cand.dx * 4f + i
+                val ty = cand.dy * 4f + j
+                var sad = 0.0
+                var n = 0
+                for (y in m until h - m step 3) {
+                    for (x in m until w - m step 3) {
+                        sad += abs(ref[y * w + x] - bilinear(frame, w, h, x + tx, y + ty))
+                        n++
+                    }
+                }
+                fine[k] = if (n == 0) Double.MAX_VALUE else sad / n
+            }
+        }
         var bestFine = Double.MAX_VALUE
         var dx = 0f
         var dy = 0f
-        for (cand in picked) {
-            for (j in -3..3) {
-                for (i in -3..3) {
-                    val tx = cand.dx * 4f + i
-                    val ty = cand.dy * 4f + j
-                    var sad = 0.0
-                    var n = 0
-                    for (y in m until h - m step 3) {
-                        for (x in m until w - m step 3) {
-                            sad += abs(ref[y * w + x] - bilinear(frame, w, h, x + tx, y + ty))
-                            n++
-                        }
-                    }
-                    val score = if (n == 0) Double.MAX_VALUE else sad / n
-                    if (score < bestFine) { bestFine = score; dx = tx; dy = ty }
-                }
+        for (k in 0 until tries) {
+            if (fine[k] < bestFine) {
+                bestFine = fine[k]
+                dx = picked[k / 49].dx * 4f + ((k % 49) % 7 - 3)
+                dy = picked[k / 49].dy * 4f + ((k % 49) / 7 - 3)
             }
         }
 
         // 3. Sub-pixel: Lucas-Kanade steps for a pure shift.
+        val rowsN = maxOf(0, (h - 2 * m + 1) / 2)
         for (iter in 0 until 8) {
-            var sxx = 0.0; var syy = 0.0; var sxy = 0.0; var bxs = 0.0; var bys = 0.0
-            for (y in m until h - m step 2) {
-                for (x in m until w - m step 2) {
-                    val px = x + dx
-                    val py = y + dy
-                    val gx = (bilinear(frame, w, h, px + 1, py) - bilinear(frame, w, h, px - 1, py)) / 2
-                    val gy = (bilinear(frame, w, h, px, py + 1) - bilinear(frame, w, h, px, py - 1)) / 2
-                    val e = ref[y * w + x] - bilinear(frame, w, h, px, py)
-                    sxx += gx * gx; syy += gy * gy; sxy += gx * gy
-                    bxs += gx * e; bys += gy * e
+            val px0 = dx
+            val py0 = dy
+            val parts = java.util.concurrent.ConcurrentHashMap<Int, DoubleArray>()
+            Par.rows(rowsN) { from, to ->
+                var sxx = 0.0; var syy = 0.0; var sxy = 0.0; var bxs = 0.0; var bys = 0.0
+                for (t in from until to) {
+                    val y = m + 2 * t
+                    var x = m
+                    while (x < w - m) {
+                        val px = x + px0
+                        val py = y + py0
+                        val gx = (bilinear(frame, w, h, px + 1, py) - bilinear(frame, w, h, px - 1, py)) / 2
+                        val gy = (bilinear(frame, w, h, px, py + 1) - bilinear(frame, w, h, px, py - 1)) / 2
+                        val e = ref[y * w + x] - bilinear(frame, w, h, px, py)
+                        sxx += gx * gx; syy += gy * gy; sxy += gx * gy
+                        bxs += gx * e; bys += gy * e
+                        x += 2
+                    }
                 }
+                parts[from] = doubleArrayOf(sxx, syy, sxy, bxs, bys)
             }
+            val sum = total(parts, 5)
+            val sxx = sum[0]; val syy = sum[1]; val sxy = sum[2]; val bxs = sum[3]; val bys = sum[4]
             val det = sxx * syy - sxy * sxy
             if (det < 1e-6) break
             val ux = ((syy * bxs - sxy * bys) / det).toFloat()
@@ -142,15 +183,25 @@ object SuperRes {
             if (abs(ux) + abs(uy) < 0.005f) break
         }
 
-        var err = 0.0
-        var n = 0
-        for (y in m until h - m step 2) {
-            for (x in m until w - m step 2) {
-                err += abs(ref[y * w + x] - bilinear(frame, w, h, x + dx, y + dy))
-                n++
+        val finalDx = dx
+        val finalDy = dy
+        val errParts = java.util.concurrent.ConcurrentHashMap<Int, DoubleArray>()
+        Par.rows(rowsN) { from, to ->
+            var err = 0.0
+            var n = 0.0
+            for (t in from until to) {
+                val y = m + 2 * t
+                var x = m
+                while (x < w - m) {
+                    err += abs(ref[y * w + x] - bilinear(frame, w, h, x + finalDx, y + finalDy))
+                    n += 1.0
+                    x += 2
+                }
             }
+            errParts[from] = doubleArrayOf(err, n)
         }
-        return Shift(dx, dy, if (n == 0) Float.MAX_VALUE else (err / n).toFloat())
+        val e = total(errParts, 2)
+        return Shift(dx, dy, if (e[1] == 0.0) Float.MAX_VALUE else (e[0] / e[1]).toFloat())
     }
 
     /** True when a photo lined up well enough to use. */
@@ -176,13 +227,17 @@ object SuperRes {
         val out = IntArray(ow * oh)
         val ref = frames[refIndex]
         val bandRows = 96
-        val accR = FloatArray(bandRows * ow)
-        val accG = FloatArray(bandRows * ow)
-        val accB = FloatArray(bandRows * ow)
-        val wt = FloatArray(bandRows * ow)
         val prior = 0.1f
-        var y0 = 0
-        while (y0 < oh) {
+        val bands = (oh + bandRows - 1) / bandRows
+        val bandsDone = java.util.concurrent.atomic.AtomicInteger(0)
+        // Bands of output rows are independent, so each core takes some bands and has its own working buffers.
+        Par.rows(bands) { bandFrom, bandTo ->
+            val accR = FloatArray(bandRows * ow)
+            val accG = FloatArray(bandRows * ow)
+            val accB = FloatArray(bandRows * ow)
+            val wt = FloatArray(bandRows * ow)
+            for (band in bandFrom until bandTo) {
+            val y0 = band * bandRows
             val y1 = min(oh, y0 + bandRows)
             accR.fill(0f); accG.fill(0f); accB.fill(0f); wt.fill(0f)
             for (fi in frames.indices) {
@@ -245,8 +300,9 @@ object SuperRes {
                     out[yy * ow + xx] = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
                 }
             }
-            y0 = y1
-            onProgress(y0.toFloat() / oh)
+            val finished = bandsDone.incrementAndGet()
+            onProgress(min(1f, finished * bandRows.toFloat() / oh))
+            }
         }
         if (sharpen > 0f) sharpen(out, ow, oh, sharpen)
         return out

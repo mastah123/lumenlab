@@ -75,6 +75,7 @@ import com.lumenlab.app.camera.PreviewController
 import com.lumenlab.app.camera.RecentCapture
 import com.lumenlab.app.camera.Bracket
 import com.lumenlab.app.camera.FocusStack
+import com.lumenlab.app.camera.Par
 import com.lumenlab.app.camera.HdrFuser
 import com.lumenlab.app.camera.LiveReading
 import com.lumenlab.app.camera.SuperRes
@@ -264,23 +265,38 @@ private fun HdrContent(
                         // Pass 1: find how each photo moved and how good each pixel is. Only the JPEG bytes stay in memory.
                         val shifts = arrayOfNulls<SuperRes.Shift>(jpegs.size)
                         val indices = IntArray(jpegs.size) { -1 }
+                        class Loaded(val px: IntArray, val luma: FloatArray)
+                        // The next photo is opened on another core while this one is lined up.
+                        fun load(i: Int): java.util.concurrent.Future<Loaded?>? =
+                            if (i >= jpegs.size || i == refIndex) null else Par.submit {
+                                val bmp = DoubleExposure.decodeUpright(jpegs[i], cfg.sensorOrientation, 2000)
+                                if (bmp == null || bmp.width != w || bmp.height != h) {
+                                    bmp?.recycle()
+                                    null
+                                } else {
+                                    val pixels = IntArray(w * h)
+                                    bmp.getPixels(pixels, 0, w, 0, 0, w, h)
+                                    bmp.recycle()
+                                    Loaded(pixels, HdrFuser.normalise(SuperRes.luma(pixels)))
+                                }
+                            }
+                        var next = load(0)
                         for (i in jpegs.indices) {
+                            val current = next
+                            next = load(i + 1)
                             var px: IntArray? = null
                             var shift = SuperRes.Shift(0f, 0f, 0f)
                             if (i == refIndex) {
                                 px = refPx
                             } else {
-                                val bmp = DoubleExposure.decodeUpright(jpegs[i], cfg.sensorOrientation, 2000)
-                                if (bmp != null && bmp.width == w && bmp.height == h) {
-                                    val p = IntArray(w * h)
-                                    bmp.getPixels(p, 0, w, 0, 0, w, h)
-                                    shift = SuperRes.estimateShift(refLuma, HdrFuser.normalise(SuperRes.luma(p)), w, h)
+                                val loaded = current?.get()
+                                if (loaded != null) {
+                                    shift = SuperRes.estimateShift(refLuma, loaded.luma, w, h)
                                     // The photos differ in brightness, so only the movement is checked.
                                     if (SuperRes.usable(shift, w, maxError = 60f)) {
-                                        px = FocusStack.warp(p, w, h, shift.dx, shift.dy)
+                                        px = FocusStack.warp(loaded.px, w, h, shift.dx, shift.dy)
                                     }
                                 }
-                                bmp?.recycle()
                             }
                             if (px != null) {
                                 shifts[i] = shift

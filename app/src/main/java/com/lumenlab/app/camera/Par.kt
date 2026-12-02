@@ -26,21 +26,34 @@ object Par {
             return
         }
         val chunk = (n + cores - 1) / cores
+        // Work runs at the priority of the thread that asked, so a low priority queue job stays low priority.
+        val priority = Thread.currentThread().priority
         val tasks = ArrayList<Callable<Unit>>()
         var start = 0
         while (start < n) {
             val s = start
             val e = min(n, start + chunk)
-            tasks += Callable { body(s, e) }
+            tasks += Callable {
+                Thread.currentThread().priority = priority
+                body(s, e)
+            }
             start = e
         }
-        for (f in pool.invokeAll(tasks)) f.get()
+        for (f in pool.invokeAll(tasks)) get(f)
     }
+
+    /** Waits for a result, rethrowing what the work threw (such as a cancelled queue job) as itself, not wrapped. */
+    private fun <T> get(f: Future<T>): T =
+        try {
+            f.get()
+        } catch (e: java.util.concurrent.ExecutionException) {
+            throw e.cause ?: e
+        }
 
     /** Runs [work] on a background thread, for loading the next photo while the current one is processed. */
     fun <T> submit(work: () -> T): Future<T> = pool.submit(Callable { work() })
 
     /** Runs [work] for every index 0 until [n] on the pool, keeping the results in order. */
     fun <T> map(n: Int, work: (Int) -> T): List<T> =
-        pool.invokeAll((0 until n).map { i -> Callable { work(i) } }).map { it.get() }
+        pool.invokeAll((0 until n).map { i -> Callable { work(i) } }).map { get(it) }
 }

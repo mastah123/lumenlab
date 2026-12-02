@@ -93,4 +93,17 @@ class FocusStackTest {
         assertTrue(m1[30 * w + 40] > 20f)
         assertEquals(0f, m2[30 * w + 40], 1e-4f)
     }
+
+    @Test
+    fun warpOnManyRowsMatchesAPlainLoop() {
+        val w = 90
+        val h = 200
+        val src = IntArray(w * h) { i -> (0xFF shl 24) or (((i * 7) and 0xFF) shl 16) or (((i * 13) and 0xFF) shl 8) or ((i * 29) and 0xFF) }
+        val out = FocusStack.warp(src, w, h, 2f, 3f)
+        // A whole pixel shift is an exact copy, with the border repeated.
+        for (y in 0 until h) for (x in 0 until w) {
+            val expected = src[(y + 3).coerceAtMost(h - 1) * w + (x + 2).coerceAtMost(w - 1)]
+            org.junit.Assert.assertEquals(expected, out[y * w + x])
+        }
+    }
 }

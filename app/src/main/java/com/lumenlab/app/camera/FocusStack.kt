@@ -16,30 +16,29 @@ object FocusStack {
         return List(count) { i -> minFocusDiopters + (end - minFocusDiopters) * i / (count - 1) }
     }
 
+    private fun mix(a: Int, b: Int, c: Int, d: Int, fx: Float, fy: Float): Int =
+        ((a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy + 0.5f).toInt().coerceIn(0, 255)
+
     /** [dst](p) = [src](p + shift), with soft edges and the border repeated. */
     fun warp(src: IntArray, w: Int, h: Int, dx: Float, dy: Float): IntArray {
         if (dx == 0f && dy == 0f) return src.copyOf()
         val out = IntArray(w * h)
-        for (y in 0 until h) {
-            val sy = (y + dy).coerceIn(0f, (h - 1).toFloat())
-            val y0 = min(sy.toInt(), h - 2)
-            val fy = sy - y0
-            for (x in 0 until w) {
-                val sx = (x + dx).coerceIn(0f, (w - 1).toFloat())
-                val x0 = min(sx.toInt(), w - 2)
-                val fx = sx - x0
-                val i = y0 * w + x0
-                val p00 = src[i]; val p10 = src[i + 1]; val p01 = src[i + w]; val p11 = src[i + w + 1]
-                var px = 0xFF shl 24
-                for (shift in intArrayOf(16, 8, 0)) {
-                    val a = (p00 shr shift) and 0xFF
-                    val b = (p10 shr shift) and 0xFF
-                    val c = (p01 shr shift) and 0xFF
-                    val d = (p11 shr shift) and 0xFF
-                    val v = ((a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy + 0.5f).toInt().coerceIn(0, 255)
-                    px = px or (v shl shift)
+        Par.rows(h) { from, to ->
+            for (y in from until to) {
+                val sy = (y + dy).coerceIn(0f, (h - 1).toFloat())
+                val y0 = min(sy.toInt(), h - 2)
+                val fy = sy - y0
+                for (x in 0 until w) {
+                    val sx = (x + dx).coerceIn(0f, (w - 1).toFloat())
+                    val x0 = min(sx.toInt(), w - 2)
+                    val fx = sx - x0
+                    val i = y0 * w + x0
+                    val p00 = src[i]; val p10 = src[i + 1]; val p01 = src[i + w]; val p11 = src[i + w + 1]
+                    val r = mix((p00 shr 16) and 0xFF, (p10 shr 16) and 0xFF, (p01 shr 16) and 0xFF, (p11 shr 16) and 0xFF, fx, fy)
+                    val g = mix((p00 shr 8) and 0xFF, (p10 shr 8) and 0xFF, (p01 shr 8) and 0xFF, (p11 shr 8) and 0xFF, fx, fy)
+                    val b = mix(p00 and 0xFF, p10 and 0xFF, p01 and 0xFF, p11 and 0xFF, fx, fy)
+                    out[y * w + x] = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
                 }
-                out[y * w + x] = px
             }
         }
         return out
@@ -48,10 +47,12 @@ object FocusStack {
     /** How much fine detail surrounds each pixel: the edge strength averaged over a small square. */
     fun measure(luma: FloatArray, w: Int, h: Int, radius: Int = 3): FloatArray {
         val edge = FloatArray(w * h)
-        for (y in 1 until h - 1) {
-            for (x in 1 until w - 1) {
-                val i = y * w + x
-                edge[i] = abs(4 * luma[i] - luma[i - 1] - luma[i + 1] - luma[i - w] - luma[i + w])
+        Par.rows(h - 2) { from, to ->
+            for (y in from + 1 until to + 1) {
+                for (x in 1 until w - 1) {
+                    val i = y * w + x
+                    edge[i] = abs(4 * luma[i] - luma[i - 1] - luma[i + 1] - luma[i - w] - luma[i + w])
+                }
             }
         }
         return boxBlur(edge, w, h, radius)
@@ -92,15 +93,17 @@ object FocusStack {
         /** Adds a photo that is already lined up with the reference. */
         fun add(aligned: IntArray) {
             val m = measure(SuperRes.luma(aligned), w, h)
-            for (i in aligned.indices) {
-                // Raising to the 4th power lets the sharpest photo clearly win where photos differ.
-                val s = m[i] + 0.01f
-                val weight = s * s * s * s
-                val p = aligned[i]
-                r[i] += ((p shr 16) and 0xFF) * weight
-                g[i] += ((p shr 8) and 0xFF) * weight
-                b[i] += (p and 0xFF) * weight
-                wt[i] += weight
+            Par.rows(h) { y0, y1 ->
+                for (i in y0 * w until y1 * w) {
+                    // Raising to the 4th power lets the sharpest photo clearly win where photos differ.
+                    val s = m[i] + 0.01f
+                    val weight = s * s * s * s
+                    val p = aligned[i]
+                    r[i] += ((p shr 16) and 0xFF) * weight
+                    g[i] += ((p shr 8) and 0xFF) * weight
+                    b[i] += (p and 0xFF) * weight
+                    wt[i] += weight
+                }
             }
             count++
         }

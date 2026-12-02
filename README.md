@@ -4,7 +4,7 @@
 
 An Android astrophotography camera that uses what your phone's camera hardware can really do. It checks the device through the Camera2 API and shows the real limits before you shoot. Fully offline.
 
-Version 0.53.0. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Version 0.54.0. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 
 ## Modes
 

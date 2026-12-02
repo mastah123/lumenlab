@@ -73,6 +73,7 @@ import com.lumenlab.app.camera.ManualSettings
 import com.lumenlab.app.camera.PreviewController
 import com.lumenlab.app.camera.RecentCapture
 import com.lumenlab.app.camera.FocusStack
+import com.lumenlab.app.camera.Par
 import com.lumenlab.app.camera.LiveReading
 import com.lumenlab.app.camera.SuperRes
 import com.lumenlab.app.camera.Thermal
@@ -261,22 +262,37 @@ private fun FocusContent(
                         val refLuma = SuperRes.luma(refPx)
                         val acc = FocusStack.Accumulator(w, h)
                         var skipped = 0
+                        // The next photo is opened on another core while this one is lined up and merged.
+                        class Loaded(val px: IntArray, val luma: FloatArray)
+                        fun load(i: Int): java.util.concurrent.Future<Loaded?>? =
+                            if (i >= jpegs.size || i == refIndex) null else Par.submit {
+                                val bmp = DoubleExposure.decodeUpright(jpegs[i], cfg.sensorOrientation, 2000)
+                                if (bmp == null || bmp.width != w || bmp.height != h) {
+                                    bmp?.recycle()
+                                    null
+                                } else {
+                                    val px = IntArray(w * h)
+                                    bmp.getPixels(px, 0, w, 0, 0, w, h)
+                                    bmp.recycle()
+                                    Loaded(px, SuperRes.luma(px))
+                                }
+                            }
+                        var next = load(0)
                         for (i in jpegs.indices) {
+                            val current = next
+                            next = load(i + 1)
                             var aligned: IntArray? = null
                             if (i == refIndex) {
                                 aligned = refPx
                             } else {
-                                val bmp = DoubleExposure.decodeUpright(jpegs[i], cfg.sensorOrientation, 2000)
-                                if (bmp != null && bmp.width == w && bmp.height == h) {
-                                    val px = IntArray(w * h)
-                                    bmp.getPixels(px, 0, w, 0, 0, w, h)
-                                    val shift = SuperRes.estimateShift(refLuma, SuperRes.luma(px), w, h)
+                                val loaded = current?.get()
+                                if (loaded != null) {
+                                    val shift = SuperRes.estimateShift(refLuma, loaded.luma, w, h)
                                     // Photos focused at other distances differ a lot, so only the movement is checked.
                                     if (SuperRes.usable(shift, w, maxError = 60f)) {
-                                        aligned = FocusStack.warp(px, w, h, shift.dx, shift.dy)
+                                        aligned = FocusStack.warp(loaded.px, w, h, shift.dx, shift.dy)
                                     }
                                 }
-                                bmp?.recycle()
                             }
                             if (aligned != null) acc.add(aligned) else skipped++
                             p.label = "Merging photo ${i + 1} of ${jpegs.size}"

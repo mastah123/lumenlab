@@ -53,12 +53,14 @@ object NightMerge {
 
         fun setReference(px: IntArray) {
             ref = px.copyOf()
-            for (i in 0 until w * h) {
-                val p = px[i]
-                sum[i * 3] += ((p shr 16) and 0xFF).toFloat()
-                sum[i * 3 + 1] += ((p shr 8) and 0xFF).toFloat()
-                sum[i * 3 + 2] += (p and 0xFF).toFloat()
-                weight[i] += 1f
+            Par.rows(h) { y0, y1 ->
+                for (i in y0 * w until y1 * w) {
+                    val p = px[i]
+                    sum[i * 3] += ((p shr 16) and 0xFF).toFloat()
+                    sum[i * 3 + 1] += ((p shr 8) and 0xFF).toFloat()
+                    sum[i * 3 + 2] += (p and 0xFF).toFloat()
+                    weight[i] += 1f
+                }
             }
             count++
         }
@@ -67,18 +69,20 @@ object NightMerge {
         fun add(px: IntArray) {
             val r = ref ?: return setReference(px)
             val inv = 1f / (sigma * sigma)
-            for (i in 0 until w * h) {
-                val p = px[i]
-                val q = r[i]
-                val dr = ((p shr 16) and 0xFF) - ((q shr 16) and 0xFF)
-                val dg = ((p shr 8) and 0xFF) - ((q shr 8) and 0xFF)
-                val db = (p and 0xFF) - (q and 0xFF)
-                val d2 = (dr * dr + dg * dg + db * db) / 3f
-                val wt = exp(-d2 * inv)
-                sum[i * 3] += wt * ((p shr 16) and 0xFF)
-                sum[i * 3 + 1] += wt * ((p shr 8) and 0xFF)
-                sum[i * 3 + 2] += wt * (p and 0xFF)
-                weight[i] += wt
+            Par.rows(h) { y0, y1 ->
+                for (i in y0 * w until y1 * w) {
+                    val p = px[i]
+                    val q = r[i]
+                    val dr = ((p shr 16) and 0xFF) - ((q shr 16) and 0xFF)
+                    val dg = ((p shr 8) and 0xFF) - ((q shr 8) and 0xFF)
+                    val db = (p and 0xFF) - (q and 0xFF)
+                    val d2 = (dr * dr + dg * dg + db * db) / 3f
+                    val wt = exp(-d2 * inv)
+                    sum[i * 3] += wt * ((p shr 16) and 0xFF)
+                    sum[i * 3 + 1] += wt * ((p shr 8) and 0xFF)
+                    sum[i * 3 + 2] += wt * (p and 0xFF)
+                    weight[i] += wt
+                }
             }
             count++
         }
@@ -86,13 +90,17 @@ object NightMerge {
         /** The average, brightened by [gain] (a light amount, applied as a gamma-aware multiplier). */
         fun result(gain: Float = 1f): IntArray {
             val k = gain.toDouble().pow(1 / 2.2).toFloat()
-            return IntArray(w * h) { i ->
-                val wt = max(weight[i], 1e-6f)
-                val r = (sum[i * 3] / wt * k + 0.5f).toInt().coerceIn(0, 255)
-                val g = (sum[i * 3 + 1] / wt * k + 0.5f).toInt().coerceIn(0, 255)
-                val b = (sum[i * 3 + 2] / wt * k + 0.5f).toInt().coerceIn(0, 255)
-                (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+            val out = IntArray(w * h)
+            Par.rows(h) { y0, y1 ->
+                for (i in y0 * w until y1 * w) {
+                    val wt = max(weight[i], 1e-6f)
+                    val r = (sum[i * 3] / wt * k + 0.5f).toInt().coerceIn(0, 255)
+                    val g = (sum[i * 3 + 1] / wt * k + 0.5f).toInt().coerceIn(0, 255)
+                    val b = (sum[i * 3 + 2] / wt * k + 0.5f).toInt().coerceIn(0, 255)
+                    out[i] = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+                }
             }
+            return out
         }
     }
 }

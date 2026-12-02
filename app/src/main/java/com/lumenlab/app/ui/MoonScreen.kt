@@ -74,6 +74,7 @@ import com.lumenlab.app.camera.PreviewController
 import com.lumenlab.app.camera.RecentCapture
 import com.lumenlab.app.camera.MoonModel
 import com.lumenlab.app.camera.NightMerge
+import com.lumenlab.app.camera.Par
 import com.lumenlab.app.camera.FocusStack
 import com.lumenlab.app.camera.LiveReading
 import com.lumenlab.app.camera.SuperRes
@@ -253,16 +254,29 @@ private fun MoonContent(
                         val scores = ArrayList<Double>()
                         var side = 0
                         var missed = 0
+                        class Opened(val px: IntArray, val w: Int, val h: Int, val moon: MoonModel.Found?)
+                        // The next photo is opened and searched on another core while this one is cropped.
+                        fun load(i: Int): java.util.concurrent.Future<Opened?>? =
+                            if (i >= jpegs.size) null else Par.submit {
+                                val bmp = DoubleExposure.decodeUpright(jpegs[i], cfg.sensorOrientation, 4000)
+                                if (bmp == null) null else {
+                                    val w = bmp.width
+                                    val h = bmp.height
+                                    val px = IntArray(w * h)
+                                    bmp.getPixels(px, 0, w, 0, 0, w, h)
+                                    bmp.recycle()
+                                    Opened(px, w, h, MoonModel.find(SuperRes.luma(px), w, h))
+                                }
+                            }
+                        var next = load(0)
                         for (i in jpegs.indices) {
-                            val bmp = DoubleExposure.decodeUpright(jpegs[i], cfg.sensorOrientation, 4000)
-                            if (bmp == null) { missed++; continue }
-                            val w = bmp.width
-                            val h = bmp.height
-                            val px = IntArray(w * h)
-                            bmp.getPixels(px, 0, w, 0, 0, w, h)
-                            bmp.recycle()
-                            val luma = SuperRes.luma(px)
-                            val found = MoonModel.find(luma, w, h)
+                            val current = next?.get()
+                            next = load(i + 1)
+                            if (current == null) { missed++; continue }
+                            val w = current.w
+                            val h = current.h
+                            val px = current.px
+                            val found = current.moon
                             if (found == null) { missed++; continue }
                             if (side == 0) side = MoonModel.cropSide(found, w, h)
                             val win = MoonModel.window(found.cx, found.cy, side, w, h)

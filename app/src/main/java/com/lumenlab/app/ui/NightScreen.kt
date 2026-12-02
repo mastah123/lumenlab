@@ -73,6 +73,7 @@ import com.lumenlab.app.camera.ManualSettings
 import com.lumenlab.app.camera.PreviewController
 import com.lumenlab.app.camera.RecentCapture
 import com.lumenlab.app.camera.NightMerge
+import com.lumenlab.app.camera.Par
 import com.lumenlab.app.camera.FocusStack
 import com.lumenlab.app.camera.LiveReading
 import com.lumenlab.app.camera.SuperRes
@@ -254,15 +255,18 @@ private fun NightContent(
                 val saved = try {
                     withContext(ProcessQueue.dispatcher) {
                         // Step 1: score each photo at low size so the sharpest becomes the reference.
-                        val scores = ArrayList<Double>()
-                        for (i in jpegs.indices) {
+                        val done = java.util.concurrent.atomic.AtomicInteger(0)
+                        val scores: List<Double> = Par.map(jpegs.size) { i ->
                             val small = DoubleExposure.decodeUpright(jpegs[i], cfg.sensorOrientation, 900)
-                            if (small == null) { scores.add(0.0); continue }
-                            val px = IntArray(small.width * small.height)
-                            small.getPixels(px, 0, small.width, 0, 0, small.width, small.height)
-                            scores.add(SuperRes.sharpness(SuperRes.luma(px), small.width, small.height))
-                            small.recycle()
-                            p.progress = 0.15f * (i + 1) / jpegs.size
+                            val score = if (small == null) 0.0 else {
+                                val px = IntArray(small.width * small.height)
+                                small.getPixels(px, 0, small.width, 0, 0, small.width, small.height)
+                                val sc = SuperRes.sharpness(SuperRes.luma(px), small.width, small.height)
+                                small.recycle()
+                                sc
+                            }
+                            p.progress = 0.15f * done.incrementAndGet() / jpegs.size
+                            score
                         }
                         val keep = NightMerge.keep(scores)
                         val refIndex = NightMerge.reference(scores)
@@ -277,22 +281,35 @@ private fun NightContent(
                         val acc = NightMerge.Accumulator(w, h)
                         acc.setReference(refPx)
                         var skipped = 0
+                        // The next photo is opened on another core while this one is lined up and merged.
+                        class Loaded(val px: IntArray, val luma: FloatArray)
+                        fun load(i: Int): java.util.concurrent.Future<Loaded?>? =
+                            if (i == refIndex || !keep[i]) null else Par.submit {
+                                val bmp = DoubleExposure.decodeUpright(jpegs[i], cfg.sensorOrientation, 2000)
+                                if (bmp == null || bmp.width != w || bmp.height != h) {
+                                    bmp?.recycle()
+                                    null
+                                } else {
+                                    val px = IntArray(w * h)
+                                    bmp.getPixels(px, 0, w, 0, 0, w, h)
+                                    bmp.recycle()
+                                    Loaded(px, SuperRes.luma(px))
+                                }
+                            }
+                        var next = load(0)
                         for (i in jpegs.indices) {
+                            val current = next
+                            next = load(i + 1)
                             if (i != refIndex) {
                                 var ok = false
-                                if (keep[i]) {
-                                    val bmp = DoubleExposure.decodeUpright(jpegs[i], cfg.sensorOrientation, 2000)
-                                    if (bmp != null && bmp.width == w && bmp.height == h) {
-                                        val px = IntArray(w * h)
-                                        bmp.getPixels(px, 0, w, 0, 0, w, h)
-                                        val shift = SuperRes.estimateShift(refLuma, SuperRes.luma(px), w, h)
-                                        // Night photos are noisy, so the error limit is looser than for daylight.
-                                        if (SuperRes.usable(shift, w, maxError = 45f)) {
-                                            acc.add(FocusStack.warp(px, w, h, shift.dx, shift.dy))
-                                            ok = true
-                                        }
+                                val loaded = current?.get()
+                                if (loaded != null) {
+                                    val shift = SuperRes.estimateShift(refLuma, loaded.luma, w, h)
+                                    // Night photos are noisy, so the error limit is looser than for daylight.
+                                    if (SuperRes.usable(shift, w, maxError = 45f)) {
+                                        acc.add(FocusStack.warp(loaded.px, w, h, shift.dx, shift.dy))
+                                        ok = true
                                     }
-                                    bmp?.recycle()
                                 }
                                 if (!ok) skipped++
                             }

@@ -72,6 +72,7 @@ import com.lumenlab.app.camera.DoubleExposure
 import com.lumenlab.app.camera.ManualSettings
 import com.lumenlab.app.camera.PreviewController
 import com.lumenlab.app.camera.RecentCapture
+import com.lumenlab.app.camera.Par
 import com.lumenlab.app.camera.SuperRes
 import com.lumenlab.app.camera.Thermal
 import com.lumenlab.app.camera.previewConfig
@@ -229,21 +230,26 @@ private fun SuperContent(
             val queued = ProcessQueue.enqueue(context, "Super resolution") { p ->
                 val saved = try {
                     withContext(ProcessQueue.dispatcher) {
-                        val decoded = ArrayList<IntArray>()
-                        var w = 0
-                        var h = 0
-                        val scores = ArrayList<Double>()
-                        for ((i, jpeg) in jpegs.withIndex()) {
-                            val bmp = DoubleExposure.decodeUpright(jpeg, cfg.sensorOrientation, 1800) ?: continue
-                            if (w == 0) { w = bmp.width; h = bmp.height }
-                            if (bmp.width != w || bmp.height != h) { bmp.recycle(); continue }
-                            val px = IntArray(w * h)
-                            bmp.getPixels(px, 0, w, 0, 0, w, h)
-                            bmp.recycle()
-                            scores += SuperRes.sharpness(SuperRes.luma(px), w, h)
-                            decoded += px
-                            p.progress = 0.2f * (i + 1) / jpegs.size
-                        }
+                        class Opened(val px: IntArray, val w: Int, val h: Int, val score: Double)
+                        val done = java.util.concurrent.atomic.AtomicInteger(0)
+                        // Every photo is opened and scored on its own core.
+                        val opened = Par.map(jpegs.size) { i ->
+                            val bmp = DoubleExposure.decodeUpright(jpegs[i], cfg.sensorOrientation, 1800)
+                            val result = if (bmp == null) null else {
+                                val px = IntArray(bmp.width * bmp.height)
+                                bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
+                                val o = Opened(px, bmp.width, bmp.height, SuperRes.sharpness(SuperRes.luma(px), bmp.width, bmp.height))
+                                bmp.recycle()
+                                o
+                            }
+                            p.progress = 0.2f * done.incrementAndGet() / jpegs.size
+                            result
+                        }.filterNotNull()
+                        val w = opened.firstOrNull()?.w ?: 0
+                        val h = opened.firstOrNull()?.h ?: 0
+                        val sameSize = opened.filter { it.w == w && it.h == h }
+                        val decoded = ArrayList<IntArray>(sameSize.map { it.px })
+                        val scores = ArrayList<Double>(sameSize.map { it.score })
                         jpegs.clear()
                         if (decoded.size < 3) return@withContext null
                         val refIndex = scores.indices.maxByOrNull { scores[it] } ?: 0
