@@ -94,7 +94,7 @@ import com.lumenlab.app.camera.CaptureStore
 import com.lumenlab.app.camera.ControlLimits
 import com.lumenlab.app.camera.CrashLog
 import com.lumenlab.app.camera.DarkFrames
-import com.lumenlab.app.camera.FlatFrames
+import com.lumenlab.app.camera.FlatField
 import com.lumenlab.app.camera.Notifier
 import com.lumenlab.app.camera.FlashMode
 import com.lumenlab.app.camera.FrameRef
@@ -405,7 +405,6 @@ private fun AstroContent(
     var frameIndex by remember { mutableStateOf(0) }
     var frameTotal by remember { mutableStateOf(1) }
     var savedCount by remember { mutableStateOf(0) }
-    var liveDone by remember { mutableStateOf(0) }
     var lastThumb by remember { mutableStateOf<Bitmap?>(null) }
     var lastLocation by remember { mutableStateOf<String?>(null) }
     var stackFraction by remember { mutableStateOf<Float?>(null) }
@@ -526,7 +525,6 @@ private fun AstroContent(
             status = null
             phase = ""
             savedCount = 0
-            liveDone = 0
             stackFraction = null
             frameIndex = 0
             val app = latestSettings.let { if (latestMode == Mode.Normal) it.copy(frameCount = 1, stackBatch = -1) else it }
@@ -537,12 +535,7 @@ private fun AstroContent(
             val dark = if (darkFor.manual) {
                 withContext(Dispatchers.IO) { DarkFrames.load(context, darkFor.exposureNs, darkFor.iso) }
             } else null
-            // The flat frame (vignetting and dust) belongs to one camera, so it is only used when it was made with this one.
-            val flat = if (app.useFlat) withContext(Dispatchers.IO) { FlatFrames.load(context, cameraId.replace(Regex("[^A-Za-z0-9]"), "")) } else null
-            val live = if (app.liveStacking && app.stackBatch >= 0 && app.frameCount > 1) Stacker.Live(method, dark, app.rotateAlign, flat) else null
-            val liveChannel = Channel<Pair<Int, ByteArray>>(2)
-            val liveAdded = Collections.synchronizedSet(mutableSetOf<Int>())
-            var liveJob: Job? = null
+            val flat: FlatField? = null
             val pending = ArrayDeque<Deferred<FrameRef?>>()
             try {
                 var remaining = app.timerSeconds
@@ -568,16 +561,6 @@ private fun AstroContent(
                 var deleted = 0
                 var failures = 0
                 var stopReason: String? = null
-
-                if (live != null) {
-                    // Live stacking: frames are aligned and added one at a time while the next is captured.
-                    liveJob = scope.launch(Dispatchers.Default) {
-                        for ((index, bytes) in liveChannel) {
-                            if (live.add(bytes)) liveAdded += index
-                            liveDone++
-                        }
-                    }
-                }
 
                 suspend fun reap() {
                     val ref = pending.removeFirst().await()
@@ -674,38 +657,25 @@ private fun AstroContent(
                     scope.launch(Dispatchers.Default) { lastThumb = makeThumb(outcome.jpeg, cfg.sensorOrientation) ?: lastThumb }
                     // Save in the background while the next frame is being captured.
                     pending.addLast(scope.async(Dispatchers.IO) {
-                        CaptureStore.save(context, outcome.jpeg, used, outcome.reading, cameraId, session, i, total, t)
+                        CaptureStore.save(context, outcome.jpeg, used, outcome.reading, cameraId, session, i, total, t, mode.label)
                             ?.let { FrameRef(it.name, it.location, i) }
                     })
                     // If stacking falls behind, this waits instead of dropping frames.
-                    if (live != null) liveChannel.send(i to outcome.jpeg)
                     if (pending.size >= 3) reap()
-                    if (live == null && batch > 0 && i % batch == 0) {
+                    if (batch > 0 && i % batch == 0) {
                         drain()
                         stackBatch()
                     }
                 }
                 drain()
-                if (live != null) {
-                    liveChannel.close()
-                    phase = "Finishing live stack…"
-                    liveJob?.join()
-                }
-
                 var finalResult: StackResult? = null
                 if (batch >= 0 && savedFrames.isNotEmpty() && session != null) {
                     try {
-                        if (live != null) {
-                            phase = "Saving the live stack…"
-                            val addedRefs = savedFrames.filter { it.frame in liveAdded }
-                            finalResult = withContext(Dispatchers.Default) {
-                                live.finish(context, session.removePrefix("SESSION_"), app.boost, "Lumenlab/STACKED", true, addedRefs, true, app.nightBin)
-                            }
-                        } else if (batch == 0) {
+                        if (batch == 0) {
                             phase = "Stacking ${savedFrames.size} frames…"
                             val info = SessionInfo(session, savedFrames.toList(), used.exposureNs, used.iso, used.manual)
                             tracker.begin()
-                            finalResult = Stacker.stack(context, info, method, app.boost, bin = app.nightBin, dark = dark, rotate = app.rotateAlign, flat = flat) { label, f ->
+                            finalResult = Stacker.stack(context, info, method, app.boost, bin = true, dark = dark, rotate = app.rotateAlign, flat = flat) { label, f ->
                                 stackFraction = f
                                 phase = formatProgress(label, f, tracker.etaSeconds(f))
                             }
@@ -717,7 +687,7 @@ private fun AstroContent(
                                 tracker.begin()
                                 val batchCount = batchImages.size + batchFailed
                                 finalResult = Stacker.stack(
-                                    context, info, method, app.boost, weights = batchWeights.toList(), bin = app.nightBin, rotate = app.rotateAlign,
+                                    context, info, method, app.boost, weights = batchWeights.toList(), bin = true, rotate = app.rotateAlign,
                                 ) { label, f ->
                                     stackFraction = (batchCount + f) / (batchCount + 1f)
                                     phase = formatProgress(label, f, tracker.etaSeconds(f))
@@ -763,8 +733,6 @@ private fun AstroContent(
                     }
                 }
             } finally {
-                liveChannel.close()
-                liveJob?.cancel()
                 stackFraction = null
                 busy = false
                 countdown = 0
@@ -867,7 +835,7 @@ private fun AstroContent(
                         if (keepFrames) {
                             val index = shotNo * 100 + k
                             pending.addLast(scope.async(Dispatchers.IO) {
-                                CaptureStore.save(context, outcome.jpeg, used, outcome.reading, cameraId, session, index, 0, t)
+                                CaptureStore.save(context, outcome.jpeg, used, outcome.reading, cameraId, session, index, 0, t, mode.label)
                                     ?.let { FrameRef(it.name, it.location, index) }
                             })
                             if (pending.size >= 3) reap()
@@ -1038,10 +1006,9 @@ private fun AstroContent(
         if (settings.timerSeconds > 0) append(" · timer ${settings.timerSeconds} s")
         if (settings.boost) append(" · boost on")
         if (ms.manual && darkAvailable) append(" · dark frame on")
-        if (settings.nightBin) append(" · 2×2 noise cut")
+        append(" · 2×2 noise reduction")
         if (effFrames > 1 && effStack >= 0) {
             append(" · stack ${StackPlan.label(effStack).replaceFirstChar { it.lowercase() }}")
-            if (settings.liveStacking) append(" (live)")
             append(when (settings.originals) {
                 OriginalsPolicy.Delete -> " · delete originals"
                 OriginalsPolicy.Keep -> " · keep originals"
@@ -1124,8 +1091,6 @@ private fun AstroContent(
                 !hasPermission -> "Camera permission is needed for the preview."
                 error != null -> "Preview failed: $error"
                 phase.isNotEmpty() -> phase
-                burst && settings.liveStacking && settings.stackBatch >= 0 ->
-                    "Frame $frameIndex of $frameTotal · $liveDone stacked"
                 burst -> "Frame $frameIndex of $frameTotal · saved $savedCount"
                 status != null -> status.orEmpty()
                 else -> if (trails) trailsDetails else details
@@ -1238,7 +1203,6 @@ private fun AstroContent(
                             { onSettings(settings.copy(stackBatch = stackAt(it))) }, stackSnaps,
                             when {
                                 settings.stackBatch < 0 -> "Frames are saved without stacking"
-                                settings.liveStacking -> "Live stacking (experimental): frames are stacked as they arrive"
                                 settings.stackBatch == 0 -> "Stacks once, after the last frame"
                                 else -> "Stacks every ${settings.stackBatch} frames, then combines the batches"
                             },

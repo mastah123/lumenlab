@@ -24,10 +24,6 @@ object AppState {
 
     @Volatile
     var lastCaptureEndMs = 0L
-
-    /** Set from Settings. Takes the biggest photo size instead of the standard, less noisy one. */
-    @Volatile
-    var fullResolution = false
 }
 
 /** The "session finished" notification. */

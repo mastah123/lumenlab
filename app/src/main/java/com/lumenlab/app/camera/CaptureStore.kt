@@ -38,23 +38,17 @@ object CaptureStore {
         frame: Int = 0,
         total: Int = 1,
         thermal: ThermalReading? = null,
+        modeName: String = "PHOTO",
     ): Saved? {
         val time = session?.removePrefix("SESSION_") ?: stamp()
         val frameTag = if (session != null) "_F%03d".format(Locale.US, frame) else ""
         val tag = if (settings.manual) "${exposureTag(settings.exposureNs)}_ISO${settings.iso}" else "auto"
-        val name = "LUMEN_$time${frameTag}_$tag.jpg"
+        val name = "LUMEN_${modeName}_$time${frameTag}_$tag.jpg"
         val folder = if (session != null) "Lumenlab/$session" else "Lumenlab"
         val location = runCatching { write(context, jpeg, name, "image/jpeg", folder) }.getOrNull()
             ?: return null
         runCatching { appendLog(context, name, location, settings, reading, cameraId, session, frame, total, thermal) }
         return Saved(name, location)
-    }
-
-    /** Saves a DNG from the RAW test. Returns the file name, or null if saving failed. */
-    fun saveDng(context: Context, dng: ByteArray): String? {
-        val name = "RAW_TEST_${stamp()}.dng"
-        return runCatching { write(context, dng, name, "image/x-adobe-dng", "Lumenlab/RAW_TEST") }
-            .getOrNull()?.let { name }
     }
 
     /** Saves a stacked RAW file. Returns where it went, or null. */

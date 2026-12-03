@@ -38,7 +38,7 @@ import com.lumenlab.app.camera.AppSettings
 import com.lumenlab.app.camera.CaptureLog
 import com.lumenlab.app.camera.CrashLog
 import com.lumenlab.app.camera.DarkFrames
-import com.lumenlab.app.camera.FlatFrames
+import com.lumenlab.app.camera.FlatField
 import com.lumenlab.app.camera.Originals
 import com.lumenlab.app.camera.OriginalsPolicy
 import com.lumenlab.app.camera.ProgressTracker
@@ -66,7 +66,6 @@ fun StackScreen(settings: AppSettings, onBack: () -> Unit) {
     var selected by remember { mutableStateOf(0) }
     var mode by remember { mutableStateOf(StackMode.Average) }
     var boost by remember { mutableStateOf(settings.boost) }
-    var binOn by remember { mutableStateOf(settings.nightBin) }
     var running by remember { mutableStateOf(false) }
     var progressLabel by remember { mutableStateOf("") }
     var progress by remember { mutableStateOf(0f) }
@@ -135,14 +134,6 @@ fun StackScreen(settings: AppSettings, onBack: () -> Unit) {
                     }
                     Switch(checked = boost, onCheckedChange = { boost = it }, enabled = !running)
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Night noise reduction (2×2)")
-                        Text("Halves the picture size and cuts noise about 2×", style = MaterialTheme.typography.bodySmall,
-                            color = colors.onSurfaceVariant)
-                    }
-                    Switch(checked = binOn, onCheckedChange = { binOn = it }, enabled = !running)
-                }
                 val chosenSession = sessions.getOrNull(selected)
                 val darkUsed = chosenSession != null && chosenSession.manual &&
                     DarkFrames.exists(context, chosenSession.exposureNs, chosenSession.iso)
@@ -179,8 +170,8 @@ fun StackScreen(settings: AppSettings, onBack: () -> Unit) {
                                 val dark = if (chosen.manual) {
                                     withContext(Dispatchers.IO) { DarkFrames.load(context, chosen.exposureNs, chosen.iso) }
                                 } else null
-                                val flat = if (settings.useFlat) withContext(Dispatchers.IO) { FlatFrames.load(context) } else null
-                                val r = Stacker.stack(context, chosen, mode, boost, bin = binOn, dark = dark, rotate = settings.rotateAlign, flat = flat) { label, fraction ->
+                                val flat: FlatField? = null
+                                val r = Stacker.stack(context, chosen, mode, boost, bin = true, dark = dark, rotate = settings.rotateAlign, flat = flat) { label, fraction ->
                                     progressLabel = formatProgress(label, fraction, tracker.etaSeconds(fraction))
                                     progress = fraction
                                 }

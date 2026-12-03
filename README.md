@@ -4,7 +4,7 @@
 
 An Android astrophotography camera that uses what your phone's camera hardware can really do. It checks the device through the Camera2 API and shows the real limits before you shoot. Fully offline.
 
-Version 0.55.0. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Version 0.56.0. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 
 ## Modes
 
@@ -24,17 +24,16 @@ The tab row holds PHOTO, ASTRO, TRAILS, NIGHT and MORE. MORE is a grid of the ot
 | PAINT | Light painting |
 | MILKY | Sharp ground plus star-aligned sky |
 | METEOR | Long watch that keeps only photos with a streak |
-| FLAT | Flat frame to remove vignetting and dust |
 | DOUBLE | Two photos blended |
 | LAPSE | Time-lapse saved as an MP4 |
 | RAW | RAW frames averaged into one DNG |
 
-Tools in MORE: Gallery, Stacking Studio, Queue, Moon and sky, Planner, Camera Tester and Settings.
+Tools in MORE: Gallery, Stacking Studio, Queue, Moon and sky, Planner, Camera info and Settings.
 
 ## Main features
 
-- Capability report for every camera (exposure and ISO range, manual focus, RAW, sensor size, hardware level) and a long exposure test that proves the real limit.
-- Stacking with star alignment that follows the sky's rotation, dark and flat frames, hot pixel and satellite removal, and phone temperature protection.
+- Capability report for every camera (exposure and ISO range, manual focus, RAW, sensor size, hardware level) and a long exposure check that finds the real limit.
+- Stacking with star alignment that follows the sky's rotation, dark frames, hot pixel and satellite removal, and phone temperature protection.
 - A job queue: merging runs in the background with a notification, so the preview stays on.
 - The same layout in every mode: a 3:4 preview, details floating at the top left, one chip per setting along the bottom, and a quick bar for flash, timer and grid.
 - Moon phase, rise and set times, dark hours and Milky Way visibility worked out on the phone, plus a session planner.

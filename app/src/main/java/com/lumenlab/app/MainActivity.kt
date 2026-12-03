@@ -33,9 +33,7 @@ import com.lumenlab.app.camera.deviceName
 import com.lumenlab.app.ui.AstroScreen
 import com.lumenlab.app.ui.AstroTheme
 import com.lumenlab.app.ui.DoubleExposureScreen
-import com.lumenlab.app.ui.LiveTestScreen
 import com.lumenlab.app.ui.Mode
-import com.lumenlab.app.ui.FlatScreen
 import com.lumenlab.app.ui.FocusStackScreen
 import com.lumenlab.app.ui.HdrScreen
 import com.lumenlab.app.ui.MeteorScreen
@@ -60,13 +58,12 @@ import com.lumenlab.app.camera.ProcessQueue
 import com.lumenlab.app.camera.DeviceOrientation
 import com.lumenlab.app.camera.FolderCleanup
 import com.lumenlab.app.ui.ProbeScreen
-import com.lumenlab.app.ui.RawScreen
 import com.lumenlab.app.ui.SettingsScreen
 import com.lumenlab.app.ui.SkyScreen
 import com.lumenlab.app.ui.StackScreen
 import com.lumenlab.app.ui.TesterScreen
 
-private enum class Screen { Camera, Gallery, Stack, Tester, Planner, Sky, Settings, Probe, Raw, LiveTest, Queue }
+private enum class Screen { Camera, Gallery, Stack, Tester, Planner, Sky, Settings, Probe, Queue }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -97,10 +94,8 @@ private fun LumenlabApp() {
     val context = LocalContext.current
     val cameras = remember { CameraDetector.detect(context) }
     var limits by remember { mutableStateOf(ProfileStore.load(context)) }
-    var rawResults by remember { mutableStateOf(ProfileStore.loadRaw(context)) }
-    var liveResult by remember { mutableStateOf(ProfileStore.loadLive(context)) }
-    val profile = remember(cameras, limits, rawResults, liveResult) {
-        buildProfile(deviceName(), appVersion(context), cameras, limits, rawResults, liveResult)
+    val profile = remember(cameras, limits) {
+        buildProfile(deviceName(), appVersion(context), cameras, limits, emptyMap(), null)
     }
     val limitsForControls = remember(cameras, profile) { controlLimits(cameras, profile) }
 
@@ -115,7 +110,6 @@ private fun LumenlabApp() {
         ProcessQueue.speed = settings.queueSpeed
         ProcessQueue.notifyDone = settings.notifyDone
         ProcessQueue.tempPreset = settings.tempPreset
-        AppState.fullResolution = settings.fullResolution
     }
     // The first time something is queued, ask to show its progress in a notification. Android 13 and later hide it otherwise.
     val queued by ProcessQueue.items.collectAsState()
@@ -146,7 +140,7 @@ private fun LumenlabApp() {
                 mode = modeBeforeMore
             } else {
                 screen = when (screen) {
-                    Screen.Probe, Screen.Raw, Screen.LiveTest -> Screen.Settings
+                    Screen.Probe -> Screen.Settings
                     else -> Screen.Camera
                 }
             }
@@ -229,12 +223,6 @@ private fun LumenlabApp() {
                         onOpenSettings = { screen = Screen.Settings },
                         tabs = tabs,
                     )
-                    Mode.Flat -> FlatScreen(
-                        limits = limitsForControls,
-                        settings = settings,
-                        onOpenSettings = { screen = Screen.Settings },
-                        tabs = tabs,
-                    )
                     Mode.Super -> SuperResScreen(
                         limits = limitsForControls,
                         settings = settings,
@@ -273,30 +261,14 @@ private fun LumenlabApp() {
                 settings = settings,
                 onSettings = updateSettings,
                 profile = profile,
-                onResetProfile = {
-                    limits = ProfileStore.reset(context)
-                    rawResults = emptyMap()
-                    liveResult = null
-                },
+                onResetProfile = { limits = ProfileStore.reset(context) },
                 onOpenProbe = { screen = Screen.Probe },
-                onOpenRaw = { screen = Screen.Raw },
-                onOpenLive = { screen = Screen.LiveTest },
                 onBack = { screen = Screen.Camera },
             )
             Screen.Probe -> ProbeScreen(
                 cameras = cameras,
                 onBack = { screen = Screen.Settings },
                 onSaved = { limits = it },
-            )
-            Screen.Raw -> RawScreen(
-                cameras = cameras,
-                onBack = { screen = Screen.Settings },
-                onSaved = { rawResults = it },
-            )
-            Screen.LiveTest -> LiveTestScreen(
-                limits = limitsForControls,
-                onBack = { screen = Screen.Settings },
-                onSaved = { liveResult = it },
             )
         }
             }

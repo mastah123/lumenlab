@@ -41,11 +41,8 @@ data class AppSettings(
     val deleteOriginals: Boolean = false,
     val askOriginals: Boolean = false,
     val boost: Boolean = false,
-    val liveStacking: Boolean = false,
-    val nightBin: Boolean = false,
     val rotateAlign: Boolean = true,
     val notifyDone: Boolean = false,
-    val useFlat: Boolean = true,
     val grid: Int = 0,
     val trailFrames: Int = 3,
     val trailInterval: Int = 10,
@@ -53,7 +50,6 @@ data class AppSettings(
     val tempProtection: Boolean = true,
     val tempPreset: TempPreset = TempPreset.Normal,
     val queueSpeed: QueueSpeed = QueueSpeed.Balanced,
-    val fullResolution: Boolean = false,
 ) {
     /** What happens to original frames after a verified stack. */
     val originals: OriginalsPolicy
@@ -83,11 +79,8 @@ object SettingsStore {
             deleteOriginals = if (p.contains("delete_originals")) p.getBoolean("delete_originals", false) else legacy == "Delete",
             askOriginals = if (p.contains("ask_originals")) p.getBoolean("ask_originals", false) else legacy == "Ask",
             boost = p.getBoolean("boost_preview", d.boost),
-            liveStacking = p.getBoolean("live_stacking", d.liveStacking),
-            nightBin = p.getBoolean("night_bin", d.nightBin),
             rotateAlign = p.getBoolean("rotate_align", d.rotateAlign),
             notifyDone = p.getBoolean("notify_done", d.notifyDone),
-            useFlat = p.getBoolean("use_flat", d.useFlat),
             grid = p.getInt("grid", d.grid),
             trailFrames = p.getInt("trail_frames", d.trailFrames),
             trailInterval = p.getInt("trail_interval", d.trailInterval),
@@ -95,7 +88,6 @@ object SettingsStore {
             tempProtection = p.getBoolean("temp_protection", d.tempProtection),
             tempPreset = p.enum("temp_preset", d.tempPreset),
             queueSpeed = p.enum("queue_speed", d.queueSpeed),
-            fullResolution = p.getBoolean("full_resolution", d.fullResolution),
         )
     }
 
@@ -109,11 +101,8 @@ object SettingsStore {
             .putBoolean("delete_originals", s.deleteOriginals)
             .putBoolean("ask_originals", s.askOriginals)
             .putBoolean("boost_preview", s.boost)
-            .putBoolean("live_stacking", s.liveStacking)
-            .putBoolean("night_bin", s.nightBin)
             .putBoolean("rotate_align", s.rotateAlign)
             .putBoolean("notify_done", s.notifyDone)
-            .putBoolean("use_flat", s.useFlat)
             .putInt("grid", s.grid)
             .putInt("trail_frames", s.trailFrames)
             .putInt("trail_interval", s.trailInterval)
@@ -121,7 +110,6 @@ object SettingsStore {
             .putBoolean("temp_protection", s.tempProtection)
             .putString("temp_preset", s.tempPreset.name)
             .putString("queue_speed", s.queueSpeed.name)
-            .putBoolean("full_resolution", s.fullResolution)
             .apply()
     }
 }

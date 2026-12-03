@@ -49,7 +49,7 @@ Not covered by automated tests: Camera2 capture, stacking, panorama and double e
 - [ ] ASTRO EXP panel: hint shows "Stars stay sharp up to about ..."; the Stars button moves the slider to that time (or the phone's limit)
 - [ ] ASTRO FOCUS panel: Sharpness bar moves when you change focus on a bright light; Best appears near the peak; Reset works; the bar stops updating when the panel closes
 - [ ] Sky rotation: shoot a 20 to 30 minute session on a tripod, stack it with Correct sky rotation on and off; with it on, stars near the corners stay round and sharp, with it off they smear into short arcs
-- [ ] Settings, Stacking: Correct sky rotation switch is on by default and is respected by stacking while capturing, live stacking, the final stack and the Stacking Studio
+- [ ] Settings, Stacking: Correct sky rotation switch is on by default and is respected by stacking while capturing, the final stack and the Stacking Studio
 - [ ] TRAILS: interval run starts, stops and saves one merged image
 - [ ] PANO: turning the phone takes photos; second shutter press stitches; result saved in Pictures/Lumenlab/PANORAMA; Add photo button on phones without a rotation sensor
 - [ ] DOUBLE: first and second photo (camera and gallery), ghost slider, Blend/Lighten/Silhouette, saved to Pictures/Lumenlab/DOUBLE
@@ -70,7 +70,6 @@ Not covered by automated tests: Camera2 capture, stacking, panorama and double e
 - [ ] MILKY: on a support under a dark sky with the core up, the ready line shows the window; Photos, Exposure and ISO chips work; shutter takes the photos with a progress bar, a second press stops after 3; the Editing screen shows the blended picture, Horizon, Soft edge and Sky boost sliders change it live; the guessed horizon is close to the real one; Save writes to Pictures/Lumenlab/MILKYWAY and it appears in the Gallery (Results and Milky Way); stars are sharp in the sky and the ground is sharp; Discard returns to the camera; phone without manual exposure says so
 - [ ] MORE, Moon and sky: the Milky Way core card matches a sky app
 - [ ] METEOR: on a support under a clear sky, Watch for, Each photo and ISO chips work; shutter starts, the counts and minutes update, the last caught photo shows over the preview; a plane or satellite or meteor during the watch is caught and saved to Pictures/Lumenlab/METEOR; stars alone and a car light on the ground are not counted over 100 photos; the shutter stops the watch and one combined picture is made when two or more were caught; Gallery shows Results and Meteor; with the app in the background a notification arrives when the watch ends; phone without manual exposure says so
-- [ ] FLAT: cover the lens with a white shirt facing a light; shutter takes 16 photos with a progress bar; the flat is saved and the screen says so; a dark cloth or a bright light directly in the lens is refused with a message; Delete removes it. Then stack a night session with and without "Correct vignetting and dust" (Settings, Stacking): corners are brighter and dust specks are gone with it on; with no flat nothing changes; a flat made with another camera is not used in ASTRO
 - [ ] LAPSE: a 2 s interval for 10 min makes an MP4 in Movies/Lumenlab that plays, with correct colours and no flicker
 - [ ] RAW: 8 frames of 4 s give a DNG in Pictures/Lumenlab/RAWSTACK that opens in a RAW editor, upright, with visibly less noise than one frame
 - [ ] MORE shows a grid of icons; each mode opens, shows as an extra yellow tab, and the tabs return to PHOTO, ASTRO, TRAILS, NIGHT and MORE
@@ -84,7 +83,7 @@ Not covered by automated tests: Camera2 capture, stacking, panorama and double e
 - [ ] Grid shows over the preview in every mode and ASTRO has no TIMER chip
 - [ ] Astro quick bar shows a planner icon beside grid and opens the planner; MORE has no PLANNER tile
 - [ ] Photos in portrait and landscape open upright in the gallery, in Stack and after processing (all modes)
-- [ ] Photos look less grainy than before; the Full-resolution photos switch (reopen the camera) gives the larger, noisier size
+- [ ] Photos always use the biggest size the camera offers; Settings has no resolution switch
 - [ ] Open PHOTO, go to MORE, press back: PHOTO is shown again (same from ASTRO, TRAILS, NIGHT)
 - [ ] Take a photo and a stack with the phone upright and on its side: gallery and processed results are upright
 - [ ] Start a trails run, press stop mid-shot: the trails image is saved from the shots so far
@@ -110,16 +109,18 @@ Not covered by automated tests: Camera2 capture, stacking, panorama and double e
 - [ ] Queue a Night handheld shot with Fast speed: it finishes clearly faster than before and the result looks the same; with Saver it stays slower but the phone does not get hot
 - [ ] Queue HDR, Focus, Super resolution and Moon and check each result is saved and not different in quality; cancel a running job and check it stops
 - [ ] Panorama: turn only a little and slowly, photos are still added and the strip grows as one picture; the final panorama is saved and not slower to join than before
+- [ ] Every saved file name starts with LUMEN_ and the mode (PHOTO, ASTRO, TRAILS, NIGHT, HDR, MOON, ...), for single shots, frames, stacks and merged results
+- [ ] Astro stacking and the Stacking Studio always combine four pixels into one (2×2) and have no switch for it
 - [ ] Mode tabs scroll sideways and the selected tab stays in view after switching mode
-- [ ] MORE: Stacking Studio, Camera Tester, Phone Check, tests shortcut
+- [ ] MORE: Stacking Studio, Camera info, Phone check, Settings shortcut
 - [ ] Settings: night mode (red), temperature protection, storage options
-- [ ] Long Exposure Test and RAW test run and the report can be shared
+- [ ] The long exposure check runs from Settings and the report can be shared; Settings has no RAW test, live stacking test or experiments
 - [ ] Temperature chip shows below the settings icon
 - [ ] All mode tabs are reachable by scrolling and readable
 - [ ] STACK slider panel: title "Stack" on one line, originals button shows an icon and toggles
-- [ ] Settings: sections in order Appearance, Stacking, Notifications, Safety, Device profile, Tests and experiments, Diagnostics; originals choice (ask/keep/delete) is respected by the next burst
-- [ ] Every top bar has a working back arrow; share icons work on Camera Tester and Long Exposure Test
-- [ ] MORE tiles and "Tests and settings" button open the right screens
+- [ ] Settings: sections in order Appearance, Stacking, Notifications, Safety, Device profile, Long exposure, Diagnostics; originals choice (ask/keep/delete) is respected by the next burst
+- [ ] Every top bar has a working back arrow; share icons work on Camera info and the long exposure check
+- [ ] MORE tiles and "Settings" button open the right screens
 - [ ] Version in Settings matches `versionName` in `app/build.gradle.kts`
 
 ## Version check

@@ -21,7 +21,6 @@ import androidx.compose.material.icons.filled.HdrOn
 import androidx.compose.material.icons.filled.Panorama
 import androidx.compose.material.icons.filled.RawOn
 import androidx.compose.material.icons.filled.Timelapse
-import androidx.compose.material.icons.filled.Tonality
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.collectAsState
@@ -33,7 +32,6 @@ import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Queue
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -93,12 +91,6 @@ fun MoreScreen(
         captures = withContext(Dispatchers.IO) { CaptureLog.sessions(context).size }
     }
     val thermal by rememberThermal(5000L)
-    val rawStates = profile.cameras.filter { it.facing == "Back" }.mapNotNull { it.rawVerified }
-    val rawText = when {
-        rawStates.any { it } -> "Passed"
-        rawStates.isNotEmpty() -> "Failed"
-        else -> "Not tested"
-    }
     val cardColors = CardDefaults.cardColors(containerColor = colors.surface)
 
     Scaffold(containerColor = colors.background) { padding ->
@@ -133,13 +125,12 @@ fun MoreScreen(
                     GridItem(Icons.Filled.Brush, "PAINT") { onMode(Mode.Paint) },
                     GridItem(Icons.Filled.AutoAwesome, "MILKY WAY") { onMode(Mode.Milky) },
                     GridItem(Icons.Filled.Bolt, "METEOR") { onMode(Mode.Meteor) },
-                    GridItem(Icons.Filled.Tonality, "FLAT FRAMES") { onMode(Mode.Flat) },
                     GridItem(Icons.Filled.Timelapse, "TIME-LAPSE") { onMode(Mode.Lapse) },
                     GridItem(Icons.Filled.RawOn, "RAW STACK") { onMode(Mode.RawStack) },
                     GridItem(Icons.Filled.PhotoLibrary, "GALLERY", onOpenGallery),
                     GridItem(Icons.Filled.Layers, if (captures == 0) "STUDIO" else "STUDIO ($captures)", onOpenStack),
                     GridItem(Icons.Filled.NightsStay, "MOON AND SKY", onOpenSky),
-                    GridItem(Icons.Filled.PhotoCamera, "TESTER", onOpenTester),
+                    GridItem(Icons.Filled.PhotoCamera, "CAMERA INFO", onOpenTester),
                     GridItem(Icons.Filled.Settings, "SETTINGS", onOpenSettings),
                 )
                 items.chunked(3).forEach { row ->
@@ -168,13 +159,11 @@ fun MoreScreen(
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("Phone check", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                         StatusRow("Manual control", readiness.title)
-                        StatusRow("Exposure", best?.describe() ?: "Not tested")
-                        StatusRow("RAW capture", rawText)
-                        StatusRow("Live stacking", profile.liveTest?.verdict ?: "Not tested")
+                        StatusRow("Longest exposure", best?.describe() ?: "Not checked")
                         OutlinedButton(onClick = onOpenSettings, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
-                            Icon(Icons.Filled.Science, null, Modifier.size(18.dp))
+                            Icon(Icons.Filled.Settings, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Tests and settings")
+                            Text("Settings")
                         }
                     }
                 }

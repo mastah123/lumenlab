@@ -71,8 +71,6 @@ fun SettingsScreen(
     profile: DeviceProfile,
     onResetProfile: () -> Unit,
     onOpenProbe: () -> Unit,
-    onOpenRaw: () -> Unit,
-    onOpenLive: () -> Unit,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -111,18 +109,9 @@ fun SettingsScreen(
 
             SectionTitle("Stacking", Icons.Filled.Layers)
             SettingsCard {
-                SwitchRow("Night noise reduction (2×2)",
-                    "Combines four pixels into one. Halves the picture size and cuts noise about 2×",
-                    settings.nightBin) { onSettings(settings.copy(nightBin = it)) }
                 SwitchRow("Correct sky rotation",
                     "Stars turn about 15° an hour. Lines up that turn as well as the shift. Slower; helps most on long sessions and when combining batches",
                     settings.rotateAlign) { onSettings(settings.copy(rotateAlign = it)) }
-                SwitchRow("Full-resolution photos",
-                    "Off uses the phone's standard size (about 12 to 16 megapixels), which has much less grain. On takes the biggest size the camera lists, which is often a noisy full-sensor mode. Takes effect the next time a camera screen opens",
-                    settings.fullResolution) { onSettings(settings.copy(fullResolution = it)) }
-                SwitchRow("Correct vignetting and dust",
-                    "Uses the flat frame made on the FLAT tab, if there is one, to brighten the corners and remove dust shadows before stacking",
-                    settings.useFlat) { onSettings(settings.copy(useFlat = it)) }
                 Text(
                     "How often to stack is set with the STACK slider on the camera screen.",
                     style = MaterialTheme.typography.bodySmall,
@@ -197,10 +186,8 @@ fun SettingsScreen(
                     Text("Camera ${c.cameraId} · ${c.facing}", fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(top = 6.dp))
                     Text("Reported exposure: ${c.reportedMaxExposureNs?.let(::formatExposure) ?: "n/a"}")
-                    Text("Verified exposure: ${c.verified?.describe() ?: "not tested"}")
-                    Text("RAW capture: ${when (c.rawVerified) { true -> "passed"; false -> "failed"; null -> "not tested" }}")
+                    Text("Longest exposure: ${c.verified?.describe() ?: "not checked"}")
                 }
-                profile.liveTest?.let { Text("Live stacking test: ${it.verdict}", modifier = Modifier.padding(top = 6.dp)) }
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -220,24 +207,15 @@ fun SettingsScreen(
                 }
             }
 
-            SectionTitle("Tests and experiments", Icons.Filled.Science)
+            SectionTitle("Long exposure", Icons.Filled.Timer)
             SettingsCard {
                 Text(
-                    "These tests push the camera hardware to its limits. Results vary by phone and some are slow.",
+                    "Finds the longest exposure this phone really allows. Until it is done, exposures are limited to 1/30 s.",
                     color = colors.onSurfaceVariant,
                 )
                 OutlinedButton(onClick = onOpenProbe, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Filled.Timer, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Long exposure test")
+                    Icon(Icons.Filled.Timer, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Check long exposure")
                 }
-                OutlinedButton(onClick = onOpenRaw, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Filled.Image, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("RAW capture test")
-                }
-                OutlinedButton(onClick = onOpenLive, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Filled.Layers, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Live stacking test")
-                }
-                SwitchRow("Live stacking (experimental)",
-                    "Stack each frame as it arrives instead of in batches. Heavy on memory and heat",
-                    settings.liveStacking) { onSettings(settings.copy(liveStacking = it)) }
             }
 
             SectionTitle("Diagnostics", Icons.Filled.BugReport)

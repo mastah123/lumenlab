@@ -25,7 +25,7 @@ fun rawRow(ok: Boolean?): Pair<String, String> =
     }
 
 fun verifiedRow(limit: VerifiedLimit?): Pair<String, String> =
-    "Verified exposure" to (limit?.describe() ?: "Not tested")
+    "Longest exposure" to (limit?.describe() ?: "Not checked")
 
 fun ProbeResult.verification(): Verification = when {
     maxHonoredNs >= 1_000_000_000L -> Verification.Timing

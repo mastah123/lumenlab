@@ -30,7 +30,6 @@ import com.lumenlab.app.camera.DeviceProfile
 import com.lumenlab.app.camera.Thermal
 import com.lumenlab.app.camera.buildReport
 import com.lumenlab.app.camera.deviceName
-import com.lumenlab.app.camera.rawRow
 import com.lumenlab.app.camera.rows
 import com.lumenlab.app.camera.verifiedRow
 
@@ -44,7 +43,7 @@ fun TesterScreen(cameras: List<CameraInfo>, profile: DeviceProfile, onBack: () -
         containerColor = colors.background,
         topBar = {
             TopAppBar(
-                title = { Text("Camera Tester") },
+                title = { Text("Camera info") },
                 navigationIcon = { BackButton(onBack) },
                 actions = {
                     ShareButton { shareReport(context, buildReport(deviceName(), cameras, profile, Thermal.read(context))) }
@@ -86,7 +85,7 @@ private fun CameraCard(info: CameraInfo, profile: CameraProfile?) {
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(bottom = 8.dp),
             )
-            (info.rows() + verifiedRow(profile?.verified) + rawRow(profile?.rawVerified)).forEach { (label, value) ->
+            (info.rows() + verifiedRow(profile?.verified)).forEach { (label, value) ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                     Text(label, modifier = Modifier.weight(0.4f), color = colors.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium)

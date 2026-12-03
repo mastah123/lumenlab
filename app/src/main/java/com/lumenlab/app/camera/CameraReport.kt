@@ -102,7 +102,7 @@ fun buildReport(
         appendLine()
         appendLine("Camera ${camera.id} (${camera.facing})")
         val cp = profile?.cameras?.firstOrNull { it.cameraId == camera.id }
-        (camera.rows() + verifiedRow(cp?.verified) + rawRow(cp?.rawVerified)).forEach { (label, value) ->
+        (camera.rows() + verifiedRow(cp?.verified)).forEach { (label, value) ->
             appendLine("  $label: $value")
         }
     }

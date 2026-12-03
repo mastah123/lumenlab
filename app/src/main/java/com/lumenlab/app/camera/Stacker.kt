@@ -344,8 +344,8 @@ object Stacker {
         var saved: Saved? = null
         if (save) {
             val jpeg = ByteArrayOutputStream().also { upright.compress(Bitmap.CompressFormat.JPEG, 95, it) }.toByteArray()
-            val tag = (if (mode == StackMode.Average) "${usedWeight}f" else "TRAILS_${usedWeight}f") + if (bin) "_2x2" else ""
-            saved = CaptureStore.saveStacked(context, jpeg, "LUMEN_STACK_${label}_$tag.jpg", folder)
+            val tag = "${usedWeight}f" + if (bin) "_2x2" else ""
+            saved = CaptureStore.saveStacked(context, jpeg, "LUMEN_${if (mode == StackMode.Average) "ASTRO" else "TRAILS"}_STACK_${label}_$tag.jpg", folder)
         }
         // The result only counts as safe once it has been read back from storage.
         val location = saved?.location

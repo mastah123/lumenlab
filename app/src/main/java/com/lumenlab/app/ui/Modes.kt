@@ -42,7 +42,6 @@ enum class Mode(val label: String) {
     Paint("PAINT"),
     Milky("MILKY"),
     Meteor("METEOR"),
-    Flat("FLAT"),
     Lapse("LAPSE"),
     RawStack("RAW"),
     More("MORE");

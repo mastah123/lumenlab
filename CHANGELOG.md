@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.0] - 2026-12-03
+### Changed
+- Every saved file now has the mode in its name, for example LUMEN_PHOTO_..., LUMEN_ASTRO_..., LUMEN_TRAILS_... and LUMEN_ASTRO_STACK_... for stacks. Merged results of the other modes already had it.
+- 2×2 noise reduction and full-resolution photos are always on and have no switch. This also applies to the Stacking Studio.
+- The long exposure check stays, in its own Long exposure section in Settings. Without it the camera is limited to 1/30 s.
+- The Phone check in MORE and the camera reports show only the longest exposure. "Camera Tester" is now "Camera info".
+
+### Removed
+- Flat frames: the FLAT mode, the "Correct vignetting and dust" switch and the stored flat.
+- Live stacking, the RAW capture test, the live stacking test and the whole "Tests and experiments" section.
+
 ## [0.55.0] - 2026-12-02
 ### Changed
 - Panorama takes a photo after a much smaller turn (30% of the view instead of 60%), so even a short or slow movement adds photos while you move, and the photos overlap more, which stitches better. Up to 40 photos per panorama.

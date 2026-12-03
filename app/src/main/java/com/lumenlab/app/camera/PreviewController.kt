@@ -65,9 +65,9 @@ fun previewConfig(context: Context, cameraId: String): PreviewConfig? {
     val orientation = c.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
     val aspect = if (orientation % 180 == 90) size.height.toFloat() / size.width
     else size.width.toFloat() / size.height
-    // The biggest size many phones list is a noisy full-sensor mode, so the standard choice takes the binned one.
+    // Photos always use the biggest size the camera offers.
     val jpegSizes = map.getOutputSizes(ImageFormat.JPEG)?.toList().orEmpty()
-    val picked = PictureSize.pick(jpegSizes.map { it.width to it.height }, sensorAspect, AppState.fullResolution)
+    val picked = PictureSize.pick(jpegSizes.map { it.width to it.height }, sensorAspect, true)
     val jpeg = picked?.let { p -> jpegSizes.firstOrNull { it.width == p.first && it.height == p.second } }
         ?: jpegSizes.maxByOrNull { it.width * it.height }
     return PreviewConfig(size, aspect, orientation, jpeg)
