@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.dp
 import com.lumenlab.app.camera.AppSettings
 import com.lumenlab.app.camera.CaptureLog
 import com.lumenlab.app.camera.CrashLog
-import com.lumenlab.app.camera.DarkFrames
 import com.lumenlab.app.camera.FlatField
 import com.lumenlab.app.camera.Originals
 import com.lumenlab.app.camera.OriginalsPolicy
@@ -65,7 +64,6 @@ fun StackScreen(settings: AppSettings, onBack: () -> Unit) {
     var sessions by remember { mutableStateOf(CaptureLog.sessions(context)) }
     var selected by remember { mutableStateOf(0) }
     var mode by remember { mutableStateOf(StackMode.Average) }
-    var boost by remember { mutableStateOf(settings.boost) }
     var running by remember { mutableStateOf(false) }
     var progressLabel by remember { mutableStateOf("") }
     var progress by remember { mutableStateOf(0f) }
@@ -127,22 +125,6 @@ fun StackScreen(settings: AppSettings, onBack: () -> Unit) {
                 SectionTitle("Method")
                 StackMode.values().forEach { m -> OptionRow(mode == m, m.label, m.hint, !running) { mode = m } }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Brightness boost")
-                        Text("Brightens faint detail", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                    }
-                    Switch(checked = boost, onCheckedChange = { boost = it }, enabled = !running)
-                }
-                val chosenSession = sessions.getOrNull(selected)
-                val darkUsed = chosenSession != null && chosenSession.manual &&
-                    DarkFrames.exists(context, chosenSession.exposureNs, chosenSession.iso)
-                Text(
-                    if (darkUsed) "Dark frame: found for this capture and will be subtracted"
-                    else "Dark frame: none. Cover the lens and tap ◐ Dark on the camera screen to make one",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                )
                 Text(
                     "Original frames after stacking: ${settings.originals.label.lowercase()} (change in Settings)",
                     style = MaterialTheme.typography.bodySmall,
@@ -167,11 +149,8 @@ fun StackScreen(settings: AppSettings, onBack: () -> Unit) {
                             progress = 0f
                             try {
                                 tracker.begin()
-                                val dark = if (chosen.manual) {
-                                    withContext(Dispatchers.IO) { DarkFrames.load(context, chosen.exposureNs, chosen.iso) }
-                                } else null
                                 val flat: FlatField? = null
-                                val r = Stacker.stack(context, chosen, mode, boost, bin = true, dark = dark, rotate = settings.rotateAlign, flat = flat) { label, fraction ->
+                                val r = Stacker.stack(context, chosen, mode, false, bin = true, rotate = settings.rotateAlign, flat = flat) { label, fraction ->
                                     progressLabel = formatProgress(label, fraction, tracker.etaSeconds(fraction))
                                     progress = fraction
                                 }

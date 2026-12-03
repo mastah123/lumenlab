@@ -40,7 +40,6 @@ data class AppSettings(
     val stackBatch: Int = -1,
     val deleteOriginals: Boolean = false,
     val askOriginals: Boolean = false,
-    val boost: Boolean = false,
     val rotateAlign: Boolean = true,
     val notifyDone: Boolean = false,
     val grid: Int = 0,
@@ -78,7 +77,6 @@ object SettingsStore {
             stackBatch = p.getInt("stack_batch", d.stackBatch),
             deleteOriginals = if (p.contains("delete_originals")) p.getBoolean("delete_originals", false) else legacy == "Delete",
             askOriginals = if (p.contains("ask_originals")) p.getBoolean("ask_originals", false) else legacy == "Ask",
-            boost = p.getBoolean("boost_preview", d.boost),
             rotateAlign = p.getBoolean("rotate_align", d.rotateAlign),
             notifyDone = p.getBoolean("notify_done", d.notifyDone),
             grid = p.getInt("grid", d.grid),
@@ -100,7 +98,6 @@ object SettingsStore {
             .putInt("stack_batch", s.stackBatch)
             .putBoolean("delete_originals", s.deleteOriginals)
             .putBoolean("ask_originals", s.askOriginals)
-            .putBoolean("boost_preview", s.boost)
             .putBoolean("rotate_align", s.rotateAlign)
             .putBoolean("notify_done", s.notifyDone)
             .putInt("grid", s.grid)

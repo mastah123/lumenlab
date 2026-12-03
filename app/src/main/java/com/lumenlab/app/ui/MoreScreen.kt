@@ -116,6 +116,7 @@ fun MoreScreen(
                 val waiting = queued.count { it.state == QueueState.Waiting || it.state == QueueState.Running }
                 val items = listOf(
                     GridItem(Icons.Filled.Queue, if (waiting == 0) "QUEUE" else "QUEUE ($waiting)", onOpenQueue),
+                    GridItem(Icons.Filled.PhotoLibrary, "GALLERY", onOpenGallery),
                     GridItem(Icons.Filled.Panorama, "PANO") { onMode(Mode.Pano) },
                     GridItem(Icons.Filled.FilterNone, "DOUBLE") { onMode(Mode.DoubleExp) },
                     GridItem(Icons.Filled.ZoomIn, "SUPER") { onMode(Mode.Super) },
@@ -127,7 +128,6 @@ fun MoreScreen(
                     GridItem(Icons.Filled.Bolt, "METEOR") { onMode(Mode.Meteor) },
                     GridItem(Icons.Filled.Timelapse, "TIME-LAPSE") { onMode(Mode.Lapse) },
                     GridItem(Icons.Filled.RawOn, "RAW STACK") { onMode(Mode.RawStack) },
-                    GridItem(Icons.Filled.PhotoLibrary, "GALLERY", onOpenGallery),
                     GridItem(Icons.Filled.Layers, if (captures == 0) "STUDIO" else "STUDIO ($captures)", onOpenStack),
                     GridItem(Icons.Filled.NightsStay, "MOON AND SKY", onOpenSky),
                     GridItem(Icons.Filled.PhotoCamera, "CAMERA INFO", onOpenTester),

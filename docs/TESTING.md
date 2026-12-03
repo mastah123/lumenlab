@@ -10,6 +10,7 @@ Runs on the JVM, no phone needed. CI runs it before building the APKs.
 
 | Test class | Covers |
 |------------|--------|
+| `SilhouetteMaskTest` | Finds the shape of a photo: dark shape on bright sky, bright shape on dark sky, flat photo and tiny speck have no shape, mask stays between 0 and 1 |
 | `LongExposurePlanTest` | Exposure path verdict (hardware, stacking, auto boost, none, error), frame plan and SNR gain, brightness check, exposure text |
 | `StackProgressTest` | Time-left text and progress text |
 | `StarAlignTest` | Star matching with shift and turn, large turn search, resampling, edge margins |
@@ -45,7 +46,7 @@ Not covered by automated tests: Camera2 capture, stacking, panorama and double e
 
 - [ ] Install, camera permission prompt appears, camera opens on PHOTO
 - [ ] PHOTO: shutter saves one photo; flash, timer and grid icons work
-- [ ] ASTRO: exposure, ISO and focus sliders change the preview; burst saves a session folder; dark frame capture; auto stack
+- [ ] ASTRO: exposure, ISO and focus sliders change the preview; burst saves a session folder; auto stack
 - [ ] ASTRO EXP panel: hint shows "Stars stay sharp up to about ..."; the Stars button moves the slider to that time (or the phone's limit)
 - [ ] ASTRO FOCUS panel: Sharpness bar moves when you change focus on a bright light; Best appears near the peak; Reset works; the bar stops updating when the panel closes
 - [ ] Sky rotation: shoot a 20 to 30 minute session on a tripod, stack it with Correct sky rotation on and off; with it on, stars near the corners stay round and sharp, with it off they smear into short arcs
@@ -112,6 +113,12 @@ Not covered by automated tests: Camera2 capture, stacking, panorama and double e
 - [ ] Every saved file name starts with LUMEN_ and the mode (PHOTO, ASTRO, TRAILS, NIGHT, HDR, MOON, ...), for single shots, frames, stacks and merged results
 - [ ] Astro stacking and the Stacking Studio always combine four pixels into one (2×2) and have no switch for it
 - [ ] Wording: all texts say "photo" (not "picture"), "canceled", "airplane"; no text mentions a test or experiments
+- [ ] PHOTO: tap the preview to focus; a ring shows where and the focus and brightness follow the spot; no tap focus in Manual
+- [ ] PHOTO: the Auto/Manual button sits right of the shutter; Manual shows only the EXP, ISO and FOCUS chips and starts at 1/60 s and ISO 200; photos are single and never stacked
+- [ ] No Dark or Boost button on any camera screen, and the Studio has no brightness boost or dark frame text
+- [ ] Trails details no longer show "originals not kept" or gaps; Astro details no longer show the 2×2 text
+- [ ] MORE: GALLERY is right after QUEUE
+- [ ] DOUBLE: take a dark shape against a bright sky as the first photo; step 2 shows the live view only inside the shape and the first photo around it; View: Ghost switches to the old ghost; the blend is Shape by default and the saved photo has the second photo only inside the shape; a photo with no clear shape starts in Ghost view and Blend
 - [ ] Mode tabs scroll sideways and the selected tab stays in view after switching mode
 - [ ] MORE: Stacking Studio, Camera info, Phone check, Settings shortcut
 - [ ] Settings: night mode (red), temperature protection, storage options

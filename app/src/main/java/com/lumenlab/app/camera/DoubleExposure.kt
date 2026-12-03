@@ -13,7 +13,7 @@ import kotlin.math.roundToInt
 enum class Blend(val label: String, val hint: String) {
     Average("Blend", "Both photos mixed evenly. The slider sets how much of the second shows."),
     Lighten("Lighten", "The brighter parts of both photos show. Good for a bright subject on a dark scene."),
-    Silhouette("Silhouette", "The second photo shows through the dark parts of the first, like a portrait filled with a forest."),
+    Silhouette("Shape", "The second photo fills the shape in the first, such as a person against a bright sky. The slider sets how strongly it shows."),
 }
 
 object DoubleExposure {
@@ -100,6 +100,7 @@ object DoubleExposure {
         a.getPixels(pa, 0, w, 0, 0, w, h)
         b.getPixels(pb, 0, w, 0, 0, w, h)
         val s = strength.coerceIn(0f, 1f)
+        val shape = if (mode == Blend.Silhouette) SilhouetteMask.of(pa, w, h).mask else null
         for (i in pa.indices) {
             val x = pa[i]
             val y = pb[i]
@@ -125,9 +126,7 @@ object DoubleExposure {
                     bl = max(xb, min(255, (yb * k).toInt()))
                 }
                 Blend.Silhouette -> {
-                    val luma = (77 * xr + 150 * xg + 29 * xb) shr 8
-                    val dark = 1f - luma / 255f
-                    val m = (dark * dark * s * 2f).coerceIn(0f, 1f)
+                    val m = ((shape?.get(i) ?: 0f) * s * 2f).coerceIn(0f, 1f)
                     r = (xr * (1f - m) + yr * m).toInt()
                     g = (xg * (1f - m) + yg * m).toInt()
                     bl = (xb * (1f - m) + yb * m).toInt()
@@ -137,6 +136,24 @@ object DoubleExposure {
         }
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         out.setPixels(pa, 0, w, 0, 0, w, h)
+        return out
+    }
+
+    /**
+     * The first photo with the shape cut out: it is see-through inside the shape, so a live camera view placed under
+     * it shows only there, and the first photo shows everywhere else.
+     */
+    fun cover(first: Bitmap, mask: FloatArray): Bitmap {
+        val w = first.width
+        val h = first.height
+        val px = IntArray(w * h)
+        first.getPixels(px, 0, w, 0, 0, w, h)
+        for (i in px.indices) {
+            val alpha = ((1f - mask[i]) * 235f + 20f * (1f - mask[i])).toInt().coerceIn(0, 255)
+            px[i] = (alpha shl 24) or (px[i] and 0xFFFFFF)
+        }
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        out.setPixels(px, 0, w, 0, 0, w, h)
         return out
     }
 }

@@ -61,6 +61,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.lumenlab.app.camera.AppSettings
 import com.lumenlab.app.camera.Blend
+import com.lumenlab.app.camera.SilhouetteMask
 import com.lumenlab.app.camera.CaptureStore
 import com.lumenlab.app.camera.ControlLimits
 import com.lumenlab.app.camera.DoubleExposure
@@ -141,6 +142,9 @@ private fun DoubleContent(
     var secondRotation by remember { mutableStateOf(0) }
     var ghost by remember { mutableStateOf<Bitmap?>(null) }
     var ghostAlpha by remember { mutableStateOf(0.45f) }
+    var shape by remember { mutableStateOf<SilhouetteMask.Result?>(null) }
+    var cover by remember { mutableStateOf<Bitmap?>(null) }
+    var showShape by remember { mutableStateOf(true) }
     var small1 by remember { mutableStateOf<Bitmap?>(null) }
     var small2 by remember { mutableStateOf<Bitmap?>(null) }
     var result by remember { mutableStateOf<Bitmap?>(null) }
@@ -191,7 +195,20 @@ private fun DoubleContent(
     suspend fun setFirst(bytes: ByteArray, rotation: Int) {
         firstBytes = bytes
         firstRotation = rotation
-        ghost = withContext(Dispatchers.Default) { DoubleExposure.decodeUpright(bytes, rotation, 640) }
+        val g = withContext(Dispatchers.Default) { DoubleExposure.decodeUpright(bytes, rotation, 640) }
+        ghost = g
+        // A clear shape in the first photo (a silhouette, a pattern) is followed by the second photo.
+        val found = g?.let {
+            withContext(Dispatchers.Default) {
+                val px = IntArray(it.width * it.height)
+                it.getPixels(px, 0, it.width, 0, 0, it.width, it.height)
+                SilhouetteMask.of(px, it.width, it.height)
+            }
+        }
+        shape = found
+        cover = if (g != null && found != null && found.clear) withContext(Dispatchers.Default) { DoubleExposure.cover(g, found.mask) } else null
+        showShape = found?.clear == true
+        blend = if (found?.clear == true) Blend.Silhouette else Blend.Average
         step = Step.Second
     }
 
@@ -282,6 +299,8 @@ private fun DoubleContent(
         firstBytes = null
         secondBytes = null
         ghost = null
+        shape = null
+        cover = null
         small1 = null
         small2 = null
         result = null
@@ -327,7 +346,7 @@ private fun DoubleContent(
 
     val hint = when (step) {
         Step.First -> "Step 1 of 2 · take the first photo"
-        Step.Second -> "Step 2 of 2 · line up the second photo with the ghost"
+        Step.Second -> if (cover != null && showShape) "Step 2 of 2 · fill the shape of the first photo" else "Step 2 of 2 · line up the second photo with the ghost"
         Step.Blend -> "Choose how the two photos blend"
     }
     val inPreview = step != Step.Blend
@@ -436,7 +455,16 @@ private fun DoubleContent(
                         modifier = Modifier.fillMaxSize(),
                     )
                     val g = ghost
-                    if (step == Step.Second && g != null) {
+                    val c = cover
+                    if (step == Step.Second && c != null && showShape) {
+                        // Only the inside of the first photo's shape shows the live view.
+                        Image(
+                            bitmap = c.asImageBitmap(),
+                            contentDescription = "Shape of the first photo",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.FillBounds,
+                        )
+                    } else if (step == Step.Second && g != null) {
                         Image(
                             bitmap = g.asImageBitmap(),
                             contentDescription = "First photo",
@@ -450,9 +478,15 @@ private fun DoubleContent(
                     CountdownOverlay(countdown)
                     FloatingInfo(listOf(hint, note), previewError != null)
                 if (step == Step.Second) {
-                    OptionStrip(listOf(
+                    OptionStrip(listOfNotNull(
+                        if (cover != null) StripOption(
+                            "View", listOf("Shape", "Ghost"), if (showShape) 0 else 1,
+                            hint = "Shape shows the live view only inside the shape of the first photo. Ghost shows the whole first photo over it.",
+                            onPick = { showShape = it == 0 },
+                        ) else null,
                         StripOption(
                             "Ghost", (1..9).map { "${it * 10}%" }, (Math.round(ghostAlpha * 10) - 1).coerceIn(0, 8),
+                            enabled = !(cover != null && showShape),
                             hint = "How strongly the first photo shows over the live view",
                             onPick = { ghostAlpha = (it + 1) / 10f },
                         ),

@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.58.0] - 2026-12-03
+### Added
+- PHOTO: tap the preview to focus. A ring shows the spot, and focus and the light measurement follow it.
+- PHOTO: an Auto/Manual button right of the shutter. Manual is a pro camera with exposure, ISO and focus chips, one photo at a time and never stacked. It starts at 1/60 s and ISO 200.
+- DOUBLE: the second photo follows the shape of the first. The app finds a dark shape on a bright background (or the other way round), the live view shows only inside the shape while you take the second photo, and the Shape blend fills only that shape. A View switch goes back to the plain ghost.
+
+### Changed
+- MORE: GALLERY now sits right after QUEUE.
+- The blend called Silhouette is now called Shape and uses the real shape of the first photo instead of how dark each pixel is.
+- Trails details no longer show "originals not kept" or the gaps text, and Astro details no longer show the 2×2 text.
+
+### Removed
+- The Dark and Boost buttons on the camera screens, the dark frame capture, the brightness boost switch in the Studio and the matching texts.
+
 ## [0.57.0] - 2026-12-03
 ### Changed
 - The long exposure check runs by itself the first time the camera can be used, before any camera screen opens it. A screen says what is happening and has a Skip button; skipping asks again next time. It runs only once per camera. "Check again" in Settings, Camera details, runs it again.

@@ -3,7 +3,9 @@ package com.lumenlab.app.camera
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.ImageFormat
+import android.graphics.Rect
 import android.graphics.SurfaceTexture
+import android.hardware.camera2.params.MeteringRectangle
 import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraDevice
@@ -73,7 +75,12 @@ fun previewConfig(context: Context, cameraId: String): PreviewConfig? {
     return PreviewConfig(size, aspect, orientation, jpeg)
 }
 
-private fun CaptureRequest.Builder.applyControls(s: ManualSettings, forCapture: Boolean = false) {
+private fun CaptureRequest.Builder.applyControls(
+    s: ManualSettings,
+    forCapture: Boolean = false,
+    focusRegion: Array<MeteringRectangle>? = null,
+    meterRegion: Array<MeteringRectangle>? = null,
+) {
     if (s.manual) {
         set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_OFF)
         set(CaptureRequest.SENSOR_EXPOSURE_TIME, s.exposureNs)
@@ -95,6 +102,9 @@ private fun CaptureRequest.Builder.applyControls(s: ManualSettings, forCapture: 
         }
         set(CaptureRequest.CONTROL_AE_MODE, ae)
         set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE)
+        // A tap on the preview points focus and the light measurement at that spot.
+        focusRegion?.let { set(CaptureRequest.CONTROL_AF_REGIONS, it) }
+        meterRegion?.let { set(CaptureRequest.CONTROL_AE_REGIONS, it) }
         if (s.lock) {
             // A panorama needs every frame to share the same exposure and white balance.
             set(CaptureRequest.CONTROL_AE_LOCK, true)
@@ -130,6 +140,11 @@ class PreviewController(
     private var edgeMode: Int? = null
     private var awbLockAvailable = false
     private var hqNoiseAvailable = false
+    private var activeArray: Rect? = null
+    private var sensorTurn = 90
+    private var maxFocusRegions = 0
+    private var maxMeterRegions = 0
+    private var tapRect: Rect? = null
 
     @Volatile
     private var pendingJpeg: CompletableDeferred<ByteArray>? = null
@@ -208,6 +223,11 @@ class PreviewController(
             val edge = chars.get(CameraCharacteristics.EDGE_AVAILABLE_EDGE_MODES)?.toSet().orEmpty()
             edgeMode = if (CameraMetadata.EDGE_MODE_OFF in edge) CameraMetadata.EDGE_MODE_OFF else null
             awbLockAvailable = chars.get(CameraCharacteristics.CONTROL_AWB_LOCK_AVAILABLE) == true
+            activeArray = chars.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE)
+            sensorTurn = chars.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
+            maxFocusRegions = chars.get(CameraCharacteristics.CONTROL_MAX_REGIONS_AF) ?: 0
+            maxMeterRegions = chars.get(CameraCharacteristics.CONTROL_MAX_REGIONS_AE) ?: 0
+            tapRect = null
         }
         val t = HandlerThread("astro-preview").also { it.start() }
         val h = Handler(t.looper)
@@ -251,6 +271,39 @@ class PreviewController(
         apply()
     }
 
+    private fun focusRegions(): Array<MeteringRectangle>? =
+        tapRect?.takeIf { maxFocusRegions > 0 }?.let { arrayOf(MeteringRectangle(it, MeteringRectangle.METERING_WEIGHT_MAX - 1)) }
+
+    private fun meterRegions(): Array<MeteringRectangle>? =
+        tapRect?.takeIf { maxMeterRegions > 0 }?.let { arrayOf(MeteringRectangle(it, MeteringRectangle.METERING_WEIGHT_MAX - 1)) }
+
+    /**
+     * Focuses and measures the light at a point of the upright preview. [u] and [v] run from 0 to 1 from the top left.
+     * Only works in automatic mode.
+     */
+    fun focusAt(u: Float, v: Float) {
+        val a = activeArray ?: return
+        if (maxFocusRegions <= 0 && maxMeterRegions <= 0) return
+        // The preview is shown turned by the sensor's mounting angle, so the tap is turned back to sensor space.
+        val (sx, sy) = when (sensorTurn) {
+            90 -> v to (1f - u)
+            270 -> (1f - v) to u
+            180 -> (1f - u) to (1f - v)
+            else -> u to v
+        }
+        val half = (minOf(a.width(), a.height()) * 0.08f).toInt()
+        val cx = (a.left + sx.coerceIn(0f, 1f) * a.width()).toInt().coerceIn(a.left + half, a.right - half - 1)
+        val cy = (a.top + sy.coerceIn(0f, 1f) * a.height()).toInt().coerceIn(a.top + half, a.bottom - half - 1)
+        tapRect = Rect(cx - half, cy - half, cx + half, cy + half)
+        apply(startFocus = true)
+    }
+
+    fun clearFocus() {
+        if (tapRect == null) return
+        tapRect = null
+        apply()
+    }
+
     private fun deliverJpeg(reader: ImageReader) {
         val image = reader.acquireNextImage() ?: return
         try {
@@ -284,7 +337,7 @@ class PreviewController(
         try {
             val request = dev.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE).apply {
                 addTarget(reader.surface)
-                applyControls(settings, forCapture = true)
+                applyControls(settings, forCapture = true, focusRegion = focusRegions(), meterRegion = meterRegions())
                 // Ask for an unrotated photo; the real rotation (sensor mounting plus how the phone is held) is written
                 // into its EXIF data afterwards, so every phone behaves the same.
                 set(CaptureRequest.JPEG_ORIENTATION, 0)
@@ -342,7 +395,7 @@ class PreviewController(
         }.getOrDefault(bytes)
     }
 
-    private fun apply() {
+    private fun apply(startFocus: Boolean = false) {
         val s = latest ?: return
         val dev = device ?: return
         val sess = session ?: return
@@ -351,8 +404,16 @@ class PreviewController(
         try {
             val builder = dev.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW)
             builder.addTarget(surf)
-            builder.applyControls(s)
+            builder.applyControls(s, focusRegion = focusRegions(), meterRegion = meterRegions())
             sess.setRepeatingRequest(builder.build(), callback, h)
+            if (startFocus && !s.manual) {
+                // One focus run at the tapped spot; the repeating request keeps the spot afterwards.
+                val once = dev.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW)
+                once.addTarget(surf)
+                once.applyControls(s, focusRegion = focusRegions(), meterRegion = meterRegions())
+                once.set(CaptureRequest.CONTROL_AF_TRIGGER, CameraMetadata.CONTROL_AF_TRIGGER_START)
+                sess.capture(once.build(), callback, h)
+            }
         } catch (e: Exception) {
             // The session may be closing; the next start() rebuilds it.
         }
