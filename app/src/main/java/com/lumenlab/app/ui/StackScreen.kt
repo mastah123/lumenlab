@@ -151,7 +151,7 @@ fun StackScreen(settings: AppSettings, onBack: () -> Unit) {
             }
 
             if (running) {
-                OutlinedButton(onClick = { job?.cancel(); progressLabel = "Cancelled" }, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = { job?.cancel(); progressLabel = "Canceled" }, modifier = Modifier.fillMaxWidth()) {
                     Text("Cancel")
                 }
                 LinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth())

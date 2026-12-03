@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.57.0] - 2026-12-03
+### Changed
+- The long exposure check runs by itself the first time the camera can be used, before any camera screen opens it. A screen says what is happening and has a Skip button; skipping asks again next time. It runs only once per camera. "Check again" in Settings, Camera details, runs it again.
+- Wording pass over every screen: "photo" everywhere instead of a mix of "picture" and "photo", American spelling (airplane, canceled), clearer texts in Settings, and no more mentions of tests, experiments or Flat frames.
+- Settings: "Device profile" is now "Camera details", with "Share details" and "Check again".
+
+### Removed
+- The Long exposure section and screen in Settings, the RAW capture result and the live stacking test result from the camera details.
+
 ## [0.56.0] - 2026-12-03
 ### Changed
 - Every saved file now has the mode in its name, for example LUMEN_PHOTO_..., LUMEN_ASTRO_..., LUMEN_TRAILS_... and LUMEN_ASTRO_STACK_... for stacks. Merged results of the other modes already had it.

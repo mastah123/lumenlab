@@ -716,7 +716,7 @@ private fun AstroContent(
                     else if (batch >= 0 && !(result != null && result.verified)) {
                         append("Stacking did not finish, so the originals were kept. ")
                     }
-                    if (batchFailed > 0) append("$batchFailed batch(es) could not be stacked; their frames were kept.")
+                    if (batchFailed > 0) append("$batchFailed ${if (batchFailed == 1) "batch" else "batches"} could not be stacked. Their frames were kept.")
                 }.trim()
                 status = problems.ifEmpty { null }
                 Notifier.finished(
@@ -1148,8 +1148,8 @@ private fun AstroContent(
                                 "Stars stay sharp up to about ${formatExposure(ns)} (${it.method}" +
                                     (if (ns < (it.seconds * 1e9).toLong()) ", limited by the phone). " else "). ")
                             } ?: "") +
-                                if (limits.exposureVerified) "Verified max ${formatExposure(limits.maxExposureNs)}"
-                                else "Unverified max ${formatExposure(limits.maxExposureNs)}. Run the Long Exposure Test.",
+                                if (limits.exposureVerified) "Longest exposure this camera allows: ${formatExposure(limits.maxExposureNs)}"
+                                else "Longest exposure for now: ${formatExposure(limits.maxExposureNs)}. Lumenlab checks the camera when it first opens.",
                             at,
                             extra = {
                                 if (starSuggestion != null) {
@@ -1310,7 +1310,7 @@ private fun AstroContent(
                 progress = stackFraction ?: if (burst && frameTotal > 0) frameIndex.toFloat() / frameTotal else null,
                 onClick = {
                     when {
-                        countdown > 0 -> { job?.cancel(); status = "Timer cancelled" }
+                        countdown > 0 -> { job?.cancel(); status = "Timer canceled" }
                         // A star trails session finishes and saves what it has instead of being thrown away.
                         busy && trailRun -> { stopRequested = true; phase = "Finishing…" }
                         busy -> { job?.cancel(); status = "Stopped. Frames already saved were kept." }

@@ -344,7 +344,7 @@ private fun HdrContent(
                 if (saved == null) {
                     QueueResult(null, "The photos could not be blended. Put the phone on a support and try again.")
                 } else {
-                    QueueResult(saved.first?.location, if (saved.first != null) "Saved to the gallery ✓ · ${saved.third}." else "The picture could not be saved.")
+                    QueueResult(saved.first?.location, if (saved.first != null) "Saved to the gallery ✓ · ${saved.third}." else "The photo could not be saved.")
                 }
             }
             if (queued < 0) {

@@ -339,7 +339,7 @@ private fun NightContent(
                 if (saved == null) {
                     QueueResult(null, "The photos could not be merged. Hold the phone steadier and try again.")
                 } else {
-                    QueueResult(saved.first?.location, if (saved.first != null) "Saved to the gallery ✓ · ${saved.third}." else "The picture could not be saved.")
+                    QueueResult(saved.first?.location, if (saved.first != null) "Saved to the gallery ✓ · ${saved.third}." else "The photo could not be saved.")
                 }
             }
             if (queued < 0) {
@@ -353,7 +353,7 @@ private fun NightContent(
     }
 
     val hint: String = when (phase) {
-                        NightPhase.Ready -> if (canNight) "Hold the phone as steady as you can, or lean it on something. Many short photos are merged into one clean picture"
+                        NightPhase.Ready -> if (canNight) "Hold the phone as steady as you can, or lean it on something. Many short photos are merged into one clean photo"
                         else "This camera cannot set exposure by hand, so night handheld is not available"
                         NightPhase.Capturing -> "Keep still. Photo ${minOf(taken + 1, wanted)} of $wanted"
                         NightPhase.Merging -> "Merging the photos"

@@ -59,8 +59,8 @@ class QueuePolicyTest {
         assertEquals("22% · Merging photo 1 of 12 · 2 waiting", QueuePolicy.notificationText(22, "Merging photo 1 of 12", 2, null))
         assertEquals("Waiting while you shoot · 1 waiting", QueuePolicy.notificationText(0, "Saving", 1, "Waiting while you shoot"))
         assertEquals("40%", QueuePolicy.notificationText(40, "", 0, null))
-        assertEquals("Your picture is ready.", QueuePolicy.finishedText(1, 0))
-        assertEquals("3 pictures are ready.", QueuePolicy.finishedText(3, 0))
+        assertEquals("Your photo is ready.", QueuePolicy.finishedText(1, 0))
+        assertEquals("3 photos are ready.", QueuePolicy.finishedText(3, 0))
         assertEquals("2 ready, 1 could not be finished.", QueuePolicy.finishedText(2, 1))
         assertEquals("A shot could not be finished.", QueuePolicy.finishedText(0, 1))
     }

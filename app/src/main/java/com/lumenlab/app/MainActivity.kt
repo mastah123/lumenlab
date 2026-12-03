@@ -1,6 +1,8 @@
 package com.lumenlab.app
 
 import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -57,13 +59,13 @@ import com.lumenlab.app.camera.Notifier
 import com.lumenlab.app.camera.ProcessQueue
 import com.lumenlab.app.camera.DeviceOrientation
 import com.lumenlab.app.camera.FolderCleanup
-import com.lumenlab.app.ui.ProbeScreen
+import com.lumenlab.app.ui.CalibrationScreen
 import com.lumenlab.app.ui.SettingsScreen
 import com.lumenlab.app.ui.SkyScreen
 import com.lumenlab.app.ui.StackScreen
 import com.lumenlab.app.ui.TesterScreen
 
-private enum class Screen { Camera, Gallery, Stack, Tester, Planner, Sky, Settings, Probe, Queue }
+private enum class Screen { Camera, Gallery, Stack, Tester, Planner, Sky, Settings, Queue }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -95,9 +97,20 @@ private fun LumenlabApp() {
     val cameras = remember { CameraDetector.detect(context) }
     var limits by remember { mutableStateOf(ProfileStore.load(context)) }
     val profile = remember(cameras, limits) {
-        buildProfile(deviceName(), appVersion(context), cameras, limits, emptyMap(), null)
+        buildProfile(deviceName(), appVersion(context), cameras, limits)
     }
     val limitsForControls = remember(cameras, profile) { controlLimits(cameras, profile) }
+
+    // The longest exposure is found automatically, before a camera screen opens the camera.
+    var cameraAllowed by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+    }
+    val askCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { cameraAllowed = it }
+    LaunchedEffect(Unit) { if (!cameraAllowed) askCamera.launch(Manifest.permission.CAMERA) }
+    var calibrationSkipped by remember { mutableStateOf(false) }
+    var calibrationRuns by remember { mutableStateOf(0) }
+    val needsCalibration = cameraAllowed && !calibrationSkipped && calibrationRuns >= 0 &&
+        cameras.any { it.facing == "Back" && !ProfileStore.checked(context, it.id) }
 
     // Settings are saved as soon as they change, so they survive closing the app.
     var settings by remember { mutableStateOf(SettingsStore.load(context)) }
@@ -135,14 +148,19 @@ private fun LumenlabApp() {
 
     AstroTheme(if (settings.redMode) NightTheme.Red else NightTheme.Dark) {
         CompositionLocalProvider(LocalUpdateSettings provides updateSettings, LocalOpenGallery provides { screen = Screen.Gallery }) {
+        if (needsCalibration) {
+            CalibrationScreen(
+                cameras = cameras,
+                onDone = { limits = it; calibrationRuns++ },
+                onSkip = { calibrationSkipped = true },
+            )
+            return@CompositionLocalProvider
+        }
         BackHandler(enabled = screen != Screen.Camera || mode == Mode.More) {
             if (screen == Screen.Camera) {
                 mode = modeBeforeMore
             } else {
-                screen = when (screen) {
-                    Screen.Probe -> Screen.Settings
-                    else -> Screen.Camera
-                }
+                screen = Screen.Camera
             }
         }
         when (screen) {
@@ -261,14 +279,12 @@ private fun LumenlabApp() {
                 settings = settings,
                 onSettings = updateSettings,
                 profile = profile,
-                onResetProfile = { limits = ProfileStore.reset(context) },
-                onOpenProbe = { screen = Screen.Probe },
+                onResetProfile = {
+                    limits = ProfileStore.reset(context)
+                    calibrationSkipped = false
+                    screen = Screen.Camera
+                },
                 onBack = { screen = Screen.Camera },
-            )
-            Screen.Probe -> ProbeScreen(
-                cameras = cameras,
-                onBack = { screen = Screen.Settings },
-                onSaved = { limits = it },
             )
         }
             }

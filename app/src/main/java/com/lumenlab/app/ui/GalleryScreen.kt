@@ -156,7 +156,7 @@ fun GalleryScreen(onBack: () -> Unit) {
                 when {
                     loaded == null -> Text("Loading…", color = colors.onSurfaceVariant, modifier = Modifier.padding(16.dp))
                     visible.isEmpty() -> Text(
-                        if (all.isEmpty()) "No pictures yet. Photos you take are listed here."
+                        if (all.isEmpty()) "No photos yet. Photos you take are listed here."
                         else "Nothing in ${filter.label} yet.",
                         color = colors.onSurfaceVariant,
                         modifier = Modifier.padding(16.dp),
@@ -202,7 +202,7 @@ fun GalleryScreen(onBack: () -> Unit) {
     pendingDelete?.let { list ->
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text(if (list.size == 1) "Delete this picture?" else "Delete ${list.size} pictures?") },
+            title = { Text(if (list.size == 1) "Delete this photo?" else "Delete ${list.size} photos?") },
             text = { Text("They are removed from your phone and cannot be recovered.") },
             confirmButton = {
                 TextButton(onClick = {

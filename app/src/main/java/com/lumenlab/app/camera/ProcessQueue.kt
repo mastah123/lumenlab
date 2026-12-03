@@ -112,7 +112,7 @@ object ProcessQueue {
     fun cancel(id: Long) {
         synchronized(this) { cancelled.add(id) }
         synchronized(this) { jobs[id] }?.cancel()
-        update(id) { if (it.state == QueueState.Waiting) it.copy(state = QueueState.Cancelled, message = "Cancelled") else it }
+        update(id) { if (it.state == QueueState.Waiting) it.copy(state = QueueState.Cancelled, message = "Canceled") else it }
         finishIfIdle()
     }
 
@@ -157,7 +157,7 @@ object ProcessQueue {
                 QueueResult(null, "Something went wrong while finishing this shot.", false)
             }
             if (result == null) {
-                update(p.id) { it.copy(state = QueueState.Cancelled, message = "Cancelled", waitReason = null) }
+                update(p.id) { it.copy(state = QueueState.Cancelled, message = "Canceled", waitReason = null) }
             } else {
                 synchronized(this@ProcessQueue) { if (result.ok) doneSinceIdle++ else failedSinceIdle++ }
                 update(p.id) {
@@ -184,12 +184,12 @@ object ProcessQueue {
         val context = appContext ?: return
         runCatching { Thread.currentThread().priority = QueuePolicy.threadPriority(speed) }
         while (true) {
-            if (isCancelled(id)) throw CancellationException("Cancelled")
+            if (isCancelled(id)) throw CancellationException("Canceled")
             val why = reason(context)
             update(id) { if (it.waitReason == why) it else it.copy(waitReason = why) }
             if (why == null) return
             pushNotification(force = false)
-            try { Thread.sleep(400) } catch (e: InterruptedException) { throw CancellationException("Cancelled") }
+            try { Thread.sleep(400) } catch (e: InterruptedException) { throw CancellationException("Canceled") }
         }
     }
 

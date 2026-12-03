@@ -164,7 +164,7 @@ object ExposureProbe {
                     !darkRoom && luma != null && previous != null && ns >= prevNs * 2 &&
                         (luma < previous * 0.9 ||
                             (previous in 8.0..150.0 && luma < previous * 1.15 + 1.0)) ->
-                        "the picture got darker or did not get brighter as expected"
+                        "the photo got darker or did not get brighter as expected"
                     else -> null
                 }
                 val honored = metadataOk && echoReason == null

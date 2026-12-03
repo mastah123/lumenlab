@@ -255,7 +255,7 @@ private fun RawStackContent(
     val hint: String = when {
                         phase == RawPhase.Shooting -> "Keep the phone still. Frame ${taken + 1} of ${RAW_FRAMES[framesIndex].value}. Press the shutter to finish early"
                         phase == RawPhase.Done -> "Done"
-                        !rawSupported -> "This camera does not offer RAW. Run the RAW capture test in More to check"
+                        !rawSupported -> "This camera does not offer RAW"
                         !limits.manualAvailable -> "This camera cannot set exposure by hand, so RAW stacking is not available"
                         else -> "Put the phone on a support. Takes about ${LapsePlan.durationText(total)}. Frames are averaged and saved as one DNG"
                     }

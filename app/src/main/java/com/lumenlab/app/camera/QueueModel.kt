@@ -66,8 +66,8 @@ object QueuePolicy {
     }
 
     fun finishedText(done: Int, failed: Int): String = when {
-        failed == 0 && done == 1 -> "Your picture is ready."
-        failed == 0 -> "$done pictures are ready."
+        failed == 0 && done == 1 -> "Your photo is ready."
+        failed == 0 -> "$done photos are ready."
         done == 0 -> if (failed == 1) "A shot could not be finished." else "$failed shots could not be finished."
         else -> "$done ready, $failed could not be finished."
     }

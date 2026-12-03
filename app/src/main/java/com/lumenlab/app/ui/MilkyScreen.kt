@@ -422,14 +422,14 @@ private fun MilkyContent(
                 null
             }
             if (saved == null) {
-                message = "The picture could not be saved. Try again."
+                message = "The photo could not be saved. Try again."
                 phase = MilkyPhase.Editing
                 return@launch
             }
             lastLocation = saved.first?.location
             result = saved.second
             session = null
-            message = if (saved.first != null) "Saved to the gallery ✓ · ${s.w} × ${s.h}." else "The picture could not be saved."
+            message = if (saved.first != null) "Saved to the gallery ✓ · ${s.w} × ${s.h}." else "The photo could not be saved."
             phase = MilkyPhase.Done
         }
     }

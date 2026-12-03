@@ -288,7 +288,7 @@ private fun SuperContent(
                 if (saved == null) {
                     QueueResult(null, "The photos could not be merged. Hold the phone as steady as you can and try again.")
                 } else {
-                    QueueResult(saved.first?.location, if (saved.first != null) "Saved to the gallery ✓ · ${saved.third}" else "The picture could not be saved.")
+                    QueueResult(saved.first?.location, if (saved.first != null) "Saved to the gallery ✓ · ${saved.third}" else "The photo could not be saved.")
                 }
             }
             if (queued < 0) {
@@ -304,7 +304,7 @@ private fun SuperContent(
     val hint: String = when (phase) {
                         SuperPhase.Ready -> "Hold the phone in your hands, as still as you can. Do not use a tripod: the tiny shake is what adds detail"
                         SuperPhase.Capturing -> "Hold still. Taking photo ${taken + 1} of $wanted"
-                        SuperPhase.Merging -> "Building the finer picture"
+                        SuperPhase.Merging -> "Building the finer photo"
                         SuperPhase.Done -> "Done"
                     }
     val inPreview = phase == SuperPhase.Ready || phase == SuperPhase.Capturing

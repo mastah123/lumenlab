@@ -70,7 +70,6 @@ fun SettingsScreen(
     onSettings: (AppSettings) -> Unit,
     profile: DeviceProfile,
     onResetProfile: () -> Unit,
-    onOpenProbe: () -> Unit,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -110,7 +109,7 @@ fun SettingsScreen(
             SectionTitle("Stacking", Icons.Filled.Layers)
             SettingsCard {
                 SwitchRow("Correct sky rotation",
-                    "Stars turn about 15° an hour. Lines up that turn as well as the shift. Slower; helps most on long sessions and when combining batches",
+                    "Stars turn about 15° an hour. Lines up that turn as well as the shift. Slower, and helps most on long sessions and when combining batches",
                     settings.rotateAlign) { onSettings(settings.copy(rotateAlign = it)) }
                 Text(
                     "How often to stack is set with the STACK slider on the camera screen.",
@@ -136,8 +135,8 @@ fun SettingsScreen(
 
             SectionTitle("Notifications", Icons.Filled.Notifications)
             SettingsCard {
-                SwitchRow("Tell me when a session finishes",
-                    "A notification when a burst or star trails run of over a minute is done and the app is not on screen",
+                SwitchRow("Notify me when a session finishes",
+                    "Shows a notification when a burst or star trails run of over a minute is done and the app is not on screen",
                     settings.notifyDone) { on ->
                     if (on && !Notifier.permitted(context) && Build.VERSION.SDK_INT >= 33) {
                         askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -150,7 +149,7 @@ fun SettingsScreen(
             SectionTitle("Queue speed", Icons.Filled.DeviceThermostat)
             SettingsCard {
                 Text(
-                    "How hard the phone works on finished shots in the background",
+                    "How hard the phone works on queued shots in the background",
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
                 )
                 QueueSpeed.values().forEach { speed ->
@@ -179,42 +178,31 @@ fun SettingsScreen(
                 }
             }
 
-            SectionTitle("Device profile", Icons.Filled.PhoneAndroid)
+            SectionTitle("Camera details", Icons.Filled.PhoneAndroid)
             SettingsCard {
                 Text(profile.device, color = colors.onSurfaceVariant)
                 profile.cameras.forEach { c ->
                     Text("Camera ${c.cameraId} · ${c.facing}", fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(top = 6.dp))
-                    Text("Reported exposure: ${c.reportedMaxExposureNs?.let(::formatExposure) ?: "n/a"}")
-                    Text("Longest exposure: ${c.verified?.describe() ?: "not checked"}")
+                    Text("Longest exposure reported: ${c.reportedMaxExposureNs?.let(::formatExposure) ?: "n/a"}")
+                    Text("Longest exposure checked: ${c.verified?.describe() ?: "not checked yet"}")
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     OutlinedButton(
-                        onClick = { shareReport(context, profile.toJson(), "Lumenlab device profile") },
+                        onClick = { shareReport(context, profile.toJson(), "Lumenlab camera details") },
                         modifier = Modifier.weight(1f),
                     ) {
                         Icon(Icons.Filled.Share, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Share profile")
+                        Text("Share details")
                     }
                     OutlinedButton(
                         onClick = { if (confirmReset) { onResetProfile(); confirmReset = false } else confirmReset = true },
                         modifier = Modifier.weight(1f),
-                    ) { Text(if (confirmReset) "Tap to confirm" else "Reset profile") }
-                }
-            }
-
-            SectionTitle("Long exposure", Icons.Filled.Timer)
-            SettingsCard {
-                Text(
-                    "Finds the longest exposure this phone really allows. Until it is done, exposures are limited to 1/30 s.",
-                    color = colors.onSurfaceVariant,
-                )
-                OutlinedButton(onClick = onOpenProbe, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Filled.Timer, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Check long exposure")
+                    ) { Text(if (confirmReset) "Tap to confirm" else "Check again") }
                 }
             }
 

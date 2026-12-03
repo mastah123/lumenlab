@@ -17,13 +17,6 @@ data class VerifiedLimit(val maxNs: Long, val mode: String, val verification: Ve
 fun VerifiedLimit.describe(): String =
     "up to ${formatExposure(maxNs)} ($mode mode, ${verification.label})"
 
-fun rawRow(ok: Boolean?): Pair<String, String> =
-    "RAW capture test" to when (ok) {
-        true -> "Passed"
-        false -> "Failed"
-        null -> "Not tested"
-    }
-
 fun verifiedRow(limit: VerifiedLimit?): Pair<String, String> =
     "Longest exposure" to (limit?.describe() ?: "Not checked")
 
@@ -44,14 +37,12 @@ data class CameraProfile(
     val manualFocusReported: Boolean,
     val extensions: List<String>,
     val verified: VerifiedLimit?,
-    val rawVerified: Boolean? = null,
 )
 
 data class DeviceProfile(
     val device: String,
     val appVersion: String,
     val cameras: List<CameraProfile>,
-    val liveTest: LiveTestResult? = null,
 )
 
 fun buildProfile(
@@ -59,8 +50,6 @@ fun buildProfile(
     appVersion: String,
     cameras: List<CameraInfo>,
     limits: Map<String, VerifiedLimit>,
-    rawResults: Map<String, Boolean> = emptyMap(),
-    live: LiveTestResult? = null,
 ) = DeviceProfile(
     device, appVersion,
     cameras.map { c ->
@@ -74,10 +63,8 @@ fun buildProfile(
             manualFocusReported = c.manualFocus,
             extensions = c.extensions,
             verified = limits[c.id],
-            rawVerified = rawResults[c.id],
         )
     },
-    live,
 )
 
 /** Strongest, then longest, verified limit among rear cameras. */
@@ -88,7 +75,6 @@ fun DeviceProfile.bestBackLimit(): VerifiedLimit? =
 fun DeviceProfile.toJson(): String = JSONObject().apply {
     put("device", device)
     put("appVersion", appVersion)
-    put("liveStackingTest", liveTest?.let { JSONObject().put("verdict", it.verdict).put("summary", it.summary) } ?: JSONObject.NULL)
     put("cameras", JSONArray().apply {
         cameras.forEach { c ->
             put(JSONObject().apply {
@@ -103,7 +89,6 @@ fun DeviceProfile.toJson(): String = JSONObject().apply {
                 put("verifiedMaxExposureNs", c.verified?.maxNs ?: JSONObject.NULL)
                 put("verifiedMode", c.verified?.mode ?: JSONObject.NULL)
                 put("verifiedBy", c.verified?.verification?.name ?: JSONObject.NULL)
-                put("rawCaptureVerified", c.rawVerified ?: JSONObject.NULL)
             })
         }
     })
@@ -149,43 +134,22 @@ object ProfileStore {
         return limits
     }
 
-    private const val KEY_RAW = "raw_results"
-    private const val KEY_LIVE = "live_test"
-
-    fun loadLive(context: Context): LiveTestResult? {
-        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_LIVE, null) ?: return null
-        return runCatching {
-            val o = JSONObject(raw)
-            LiveTestResult(o.getString("verdict"), o.getString("summary"))
-        }.getOrNull()
-    }
-
-    fun saveLive(context: Context, result: LiveTestResult) {
-        val o = JSONObject().put("verdict", result.verdict).put("summary", result.summary)
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_LIVE, o.toString()).apply()
-    }
-
-    fun loadRaw(context: Context): Map<String, Boolean> {
-        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_RAW, null)
-            ?: return emptyMap()
-        return runCatching {
-            val obj = JSONObject(raw)
-            obj.keys().asSequence().associateWith { obj.getBoolean(it) }
-        }.getOrDefault(emptyMap())
-    }
-
-    fun saveRaw(context: Context, cameraId: String, ok: Boolean): Map<String, Boolean> {
-        val map = loadRaw(context).toMutableMap()
-        map[cameraId] = ok
-        val obj = JSONObject()
-        map.forEach { (id, value) -> obj.put(id, value) }
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_RAW, obj.toString()).apply()
-        return map
-    }
-
     fun reset(context: Context): Map<String, VerifiedLimit> {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY).remove(KEY_RAW).remove(KEY_LIVE).apply()
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val editor = prefs.edit().remove(KEY)
+        prefs.all.keys.filter { it.startsWith(KEY_CHECKED) }.forEach { editor.remove(it) }
+        editor.apply()
         return emptyMap()
+    }
+
+    private const val KEY_CHECKED = "checked_"
+
+    /** Whether the automatic long exposure check already ran for this camera, whatever its outcome. */
+    fun checked(context: Context, cameraId: String): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_CHECKED + cameraId, false)
+
+    fun markChecked(context: Context, cameraId: String) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_CHECKED + cameraId, true).apply()
     }
 
     private fun save(context: Context, limits: Map<String, VerifiedLimit>) {

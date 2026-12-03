@@ -347,7 +347,7 @@ private fun MeteorContent(
             message = when {
                 taken == 0 -> "No photos were taken. Try again."
                 caught == 0 -> "No streaks found in $taken photos."
-                composite.count >= 2 -> "$caught photos with streaks saved to the gallery ✓, and one picture with all of them."
+                composite.count >= 2 -> "$caught photos with streaks saved to the gallery ✓, and one photo with all of them."
                 else -> "$caught photo with a streak saved to the gallery ✓."
             }
             Notifier.finished(
@@ -359,7 +359,7 @@ private fun MeteorContent(
     }
 
     val hint: String = when (phase) {
-                        MeteorPhase.Ready -> if (canMeteor) "Put the phone on a support, plugged in if you can, facing a clear sky. Only photos with a meteor, satellite or aeroplane streak are kept"
+                        MeteorPhase.Ready -> if (canMeteor) "Put the phone on a support, plugged in if you can, facing a clear sky. Only photos with a meteor, satellite or airplane streak are kept"
                         else "This camera cannot set exposure by hand, so meteor watch is not available"
                         MeteorPhase.Capturing -> "Watching. Keep the phone still. Press the shutter to stop"
                         MeteorPhase.Merging -> "Finishing"

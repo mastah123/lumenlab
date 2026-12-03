@@ -145,7 +145,7 @@ private fun QueueCard(item: QueueItem, onOpen: (String) -> Unit) {
                         QueueState.Running -> "${QueuePolicy.percent(item.progress)}%"
                         QueueState.Done -> "Done"
                         QueueState.Failed -> "Failed"
-                        QueueState.Cancelled -> "Cancelled"
+                        QueueState.Cancelled -> "Canceled"
                     },
                     color = if (item.state == QueueState.Failed) colors.error else colors.onSurfaceVariant,
                 )

@@ -4,7 +4,7 @@
 
 An Android astrophotography camera that uses what your phone's camera hardware can really do. It checks the device through the Camera2 API and shows the real limits before you shoot. Fully offline.
 
-Version 0.56.0. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Version 0.57.0. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 
 ## Modes
 
@@ -32,7 +32,7 @@ Tools in MORE: Gallery, Stacking Studio, Queue, Moon and sky, Planner, Camera in
 
 ## Main features
 
-- Capability report for every camera (exposure and ISO range, manual focus, RAW, sensor size, hardware level) and a long exposure check that finds the real limit.
+- Capability report for every camera (exposure and ISO range, manual focus, RAW, sensor size, hardware level) and an automatic long exposure check that finds the real limit once.
 - Stacking with star alignment that follows the sky's rotation, dark frames, hot pixel and satellite removal, and phone temperature protection.
 - A job queue: merging runs in the background with a notification, so the preview stays on.
 - The same layout in every mode: a 3:4 preview, details floating at the top left, one chip per setting along the bottom, and a quick bar for flash, timer and grid.

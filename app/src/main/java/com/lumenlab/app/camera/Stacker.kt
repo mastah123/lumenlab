@@ -367,7 +367,7 @@ object Stacker {
             if (rejected > 0) add("$rejected inputs could not be read or aligned.")
             add(
                 when {
-                    !save -> "Not saved (test)."
+                    !save -> "Not saved."
                     saved == null -> "Could not save the result."
                     !verified -> "The saved file could not be verified."
                     else -> "Saved as ${saved.name}."

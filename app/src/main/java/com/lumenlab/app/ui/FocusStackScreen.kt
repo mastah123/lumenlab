@@ -322,7 +322,7 @@ private fun FocusContent(
                     QueueResult(null, "The photos could not be merged. Put the phone on a support and try again.")
                 } else {
                     val slow = if (exposureNs > 66_000_000L) " Low light made the exposure long, which can blur." else ""
-                                QueueResult(saved.first?.location, if (saved.first != null) "Saved to the gallery ✓ · ${saved.third}.$slow" else "The picture could not be saved.")
+                                QueueResult(saved.first?.location, if (saved.first != null) "Saved to the gallery ✓ · ${saved.third}.$slow" else "The photo could not be saved.")
                 }
             }
             if (queued < 0) {

@@ -317,7 +317,7 @@ private fun PaintContent(
             }
             lastLocation = saved.first?.location
             result = saved.second
-            message = if (saved.first != null) "Saved to the gallery ✓ · ${saved.third}." else "The picture could not be saved."
+            message = if (saved.first != null) "Saved to the gallery ✓ · ${saved.third}." else "The photo could not be saved."
             phase = PaintPhase.Done
         }
     }

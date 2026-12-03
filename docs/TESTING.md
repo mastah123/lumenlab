@@ -111,15 +111,17 @@ Not covered by automated tests: Camera2 capture, stacking, panorama and double e
 - [ ] Panorama: turn only a little and slowly, photos are still added and the strip grows as one picture; the final panorama is saved and not slower to join than before
 - [ ] Every saved file name starts with LUMEN_ and the mode (PHOTO, ASTRO, TRAILS, NIGHT, HDR, MOON, ...), for single shots, frames, stacks and merged results
 - [ ] Astro stacking and the Stacking Studio always combine four pixels into one (2×2) and have no switch for it
+- [ ] Wording: all texts say "photo" (not "picture"), "canceled", "airplane"; no text mentions a test or experiments
 - [ ] Mode tabs scroll sideways and the selected tab stays in view after switching mode
 - [ ] MORE: Stacking Studio, Camera info, Phone check, Settings shortcut
 - [ ] Settings: night mode (red), temperature protection, storage options
-- [ ] The long exposure check runs from Settings and the report can be shared; Settings has no RAW test, live stacking test or experiments
+- [ ] First launch on a fresh install: the camera permission is asked, then "Getting your camera ready" appears for up to two minutes, then the camera opens; MORE, Phone check shows the longest exposure; Skip for now opens the camera and the check runs again at the next launch; Settings, Camera details, Check again runs it again
+- [ ] Settings has no RAW test, live stacking test, experiments or Long exposure section
 - [ ] Temperature chip shows below the settings icon
 - [ ] All mode tabs are reachable by scrolling and readable
 - [ ] STACK slider panel: title "Stack" on one line, originals button shows an icon and toggles
-- [ ] Settings: sections in order Appearance, Stacking, Notifications, Safety, Device profile, Long exposure, Diagnostics; originals choice (ask/keep/delete) is respected by the next burst
-- [ ] Every top bar has a working back arrow; share icons work on Camera info and the long exposure check
+- [ ] Settings: sections in order Appearance, Stacking, Notifications, Queue speed, Safety, Camera details, Diagnostics; originals choice (ask/keep/delete) is respected by the next burst
+- [ ] Every top bar has a working back arrow; share icons work on Camera info
 - [ ] MORE tiles and "Settings" button open the right screens
 - [ ] Version in Settings matches `versionName` in `app/build.gradle.kts`
 
