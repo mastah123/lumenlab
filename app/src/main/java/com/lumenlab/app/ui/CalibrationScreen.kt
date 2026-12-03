@@ -27,6 +27,7 @@ import com.lumenlab.app.camera.CameraInfo
 import com.lumenlab.app.camera.ExposureProbe
 import com.lumenlab.app.camera.ProbeDepth
 import com.lumenlab.app.camera.ProbeResult
+import com.lumenlab.app.camera.manualHonored
 import com.lumenlab.app.camera.ProfileStore
 import com.lumenlab.app.camera.RequestMode
 import com.lumenlab.app.camera.VerifiedLimit
