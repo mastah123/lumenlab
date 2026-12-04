@@ -4,26 +4,22 @@
 
 An Android astrophotography camera that uses what your phone's camera hardware can really do. It checks the device through the Camera2 API and shows the real limits before you shoot. Fully offline.
 
-Version 0.58.0. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Version 0.59.0. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 
 ## Modes
 
-The tab row holds PHOTO, ASTRO, TRAILS, NIGHT and MORE. MORE is a grid of the other modes and the tools; a mode opened from it shows as an extra tab.
+The tab row holds PHOTO, ASTRO, TRAILS and MORE. MORE is a grid of the other modes and the tools; a mode opened from it shows as an extra tab.
 
 | Mode | What it does |
 |------|--------------|
 | PHOTO | Plain auto camera |
 | ASTRO | Manual camera with bursts and stacking |
 | TRAILS | Timed shots merged into star trails |
-| NIGHT | Handheld burst merged into a clean night photo |
-| HDR | Darker and brighter photos blended |
-| MOON | Burst of the Moon, sharpest photos merged |
+| HDR | Several photos at each brightness, stacked like ASTRO, then blended |
 | PANO | Turn the phone; photos are taken for you and stitched |
 | SUPER | Handheld burst merged into a finer picture |
 | FOCUS | Focus stacking |
 | PAINT | Light painting |
-| MILKY | Sharp ground plus star-aligned sky |
-| METEOR | Long watch that keeps only photos with a streak |
 | DOUBLE | Two photos blended |
 | LAPSE | Time-lapse saved as an MP4 |
 | RAW | RAW frames averaged into one DNG |

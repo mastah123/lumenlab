@@ -38,10 +38,6 @@ import com.lumenlab.app.ui.DoubleExposureScreen
 import com.lumenlab.app.ui.Mode
 import com.lumenlab.app.ui.FocusStackScreen
 import com.lumenlab.app.ui.HdrScreen
-import com.lumenlab.app.ui.MeteorScreen
-import com.lumenlab.app.ui.MilkyScreen
-import com.lumenlab.app.ui.MoonScreen
-import com.lumenlab.app.ui.NightScreen
 import com.lumenlab.app.ui.PaintScreen
 import com.lumenlab.app.ui.LapseScreen
 import com.lumenlab.app.ui.RawStackScreen
@@ -199,18 +195,6 @@ private fun LumenlabApp() {
                         onOpenSettings = { screen = Screen.Settings },
                         tabs = tabs,
                     )
-                    Mode.Night -> NightScreen(
-                        limits = limitsForControls,
-                        settings = settings,
-                        onOpenSettings = { screen = Screen.Settings },
-                        tabs = tabs,
-                    )
-                    Mode.Moon -> MoonScreen(
-                        limits = limitsForControls,
-                        settings = settings,
-                        onOpenSettings = { screen = Screen.Settings },
-                        tabs = tabs,
-                    )
                     Mode.RawStack -> RawStackScreen(
                         limits = limitsForControls,
                         settings = settings,
@@ -224,18 +208,6 @@ private fun LumenlabApp() {
                         tabs = tabs,
                     )
                     Mode.Paint -> PaintScreen(
-                        limits = limitsForControls,
-                        settings = settings,
-                        onOpenSettings = { screen = Screen.Settings },
-                        tabs = tabs,
-                    )
-                    Mode.Milky -> MilkyScreen(
-                        limits = limitsForControls,
-                        settings = settings,
-                        onOpenSettings = { screen = Screen.Settings },
-                        tabs = tabs,
-                    )
-                    Mode.Meteor -> MeteorScreen(
                         limits = limitsForControls,
                         settings = settings,
                         onOpenSettings = { screen = Screen.Settings },

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.59.0] - 2026-12-04
+### Changed
+- HDR now stacks like ASTRO. It takes several photos at each brightness (Per level: 1, 3, 5 or 8, default 5), lines them up and averages them to remove the grain, then blends the levels. The Photos chip is now Levels.
+### Removed
+- The NIGHT, MOON, MILKY WAY and METEOR modes, including their tabs, tiles and screens. Moon and sky and the Planner stay.
+
 ## [0.58.0] - 2026-12-03
 ### Added
 - PHOTO: tap the preview to focus. A ring shows the spot, and focus and the light measurement follow it.
