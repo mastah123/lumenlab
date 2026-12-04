@@ -1,5 +1,6 @@
 package com.lumenlab.app.ui
 
+import com.lumenlab.app.camera.formatExposure
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -91,6 +92,9 @@ import kotlinx.coroutines.withContext
 private enum class SuperPhase { Ready, Capturing, Merging, Done }
 
 /** Every whole number from 2 to 10, so the Photos chip is a slider. */
+private val SUPER_SHUTTERS = listOf(1_000_000L, 2_000_000L, 4_000_000L, 8_000_000L, 16_000_000L, 33_000_000L, 66_000_000L)
+private val SUPER_ISOS = listOf(100, 200, 400, 800, 1600, 3200)
+
 private val FRAME_CHOICES = (2..10).toList()
 
 /** Super resolution: hold the phone, press the shutter, and a burst of photos is merged into one finer picture. */
@@ -142,7 +146,7 @@ private fun SuperContent(
     var ready by remember { mutableStateOf(false) }
     var previewError by remember { mutableStateOf<String?>(null) }
 
-    var wanted by rememberSaveable { mutableStateOf(8) }
+    var wanted by rememberPref("super.wanted", 8)
     var phase by remember { mutableStateOf(SuperPhase.Ready) }
     var taken by remember { mutableStateOf(0) }
     var stopEarly by remember { mutableStateOf(false) }
@@ -155,6 +159,17 @@ private fun SuperContent(
     val thermal by rememberThermal()
     val level = Thermal.level(thermal, settings.tempPreset)
     val auto = ManualSettings(manual = false, exposureNs = 0L, iso = 0, focusDiopters = 0f)
+    var manualOn by rememberPref("super.manual", false)
+    var shutterIndex by rememberPref("super.shutter", 4)
+    var isoChoice by rememberPref("super.isoChoice", 2)
+    // Auto lets the phone choose. Manual keeps the shutter and ISO set here, with autofocus on.
+    val shot = if (manualOn) ManualSettings(
+        manual = true,
+        exposureNs = SUPER_SHUTTERS[shutterIndex.coerceIn(0, SUPER_SHUTTERS.lastIndex)].coerceIn(limits.minExposureNs, limits.maxExposureNs),
+        iso = com.lumenlab.app.camera.LightPaint.iso(SUPER_ISOS[isoChoice.coerceIn(0, SUPER_ISOS.lastIndex)], limits.isoMin, limits.isoMax),
+        focusDiopters = 0f,
+        autoFocus = true,
+    ) else auto
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -171,6 +186,7 @@ private fun SuperContent(
             controller.stop()
         }
     }
+    LaunchedEffect(shot, ready) { if (ready && phase == SuperPhase.Ready) controller.update(shot) }
 
     val surfaceTexture = texture
     LaunchedEffect(surfaceTexture, hasPermission, resumed) {
@@ -210,19 +226,19 @@ private fun SuperContent(
             val jpegs = ArrayList<ByteArray>()
             try {
                 // Lock exposure and white balance, so every photo matches.
-                controller.update(auto.copy(lock = true))
-                controller.awaitSettled(auto.copy(lock = true))
+                controller.update(shot.copy(lock = true))
+                controller.awaitSettled(shot.copy(lock = true))
                 while (jpegs.size < wanted && !(stopEarly && jpegs.size >= 2)) {
-                    val outcome = controller.capture(auto.copy(lock = true), cfg.sensorOrientation, false)
+                    val outcome = controller.capture(shot.copy(lock = true), cfg.sensorOrientation, false)
                     if (outcome == null) { delay(150); if (!ready) break else continue }
                     jpegs.add(outcome.jpeg)
                     taken = jpegs.size
                     delay(120)
                 }
             } finally {
-                controller.update(auto)
+                controller.update(shot)
             }
-            if (jpegs.size < 3) {
+            if (jpegs.size < 2) {
                 message = "Not enough photos were taken. Hold the phone and try again."
                 phase = SuperPhase.Ready
                 return@launch
@@ -382,7 +398,10 @@ private fun SuperContent(
                     CountdownOverlay(countdown)
                     FloatingInfo(listOf(hint, "$wanted photos · merged to twice the width and height · done in the queue", note), previewError != null)
                     if (phase == SuperPhase.Ready) {
-                        OptionStrip(listOf(
+                        OptionStrip(listOfNotNull(
+                            StripOption("Mode", listOf("Auto", "Manual"), if (manualOn) 1 else 0, onPick = { manualOn = it == 1 }),
+                            if (manualOn) StripOption("Shutter", SUPER_SHUTTERS.map { formatExposure(it) }, shutterIndex.coerceIn(0, SUPER_SHUTTERS.lastIndex), onPick = { shutterIndex = it }) else null,
+                            if (manualOn) StripOption("ISO", SUPER_ISOS.map { "$it" }, isoChoice.coerceIn(0, SUPER_ISOS.lastIndex), onPick = { isoChoice = it }) else null,
                             StripOption("Photos", FRAME_CHOICES.map { "$it" }, FRAME_CHOICES.indexOf(wanted).coerceAtLeast(0), onPick = { wanted = FRAME_CHOICES[it] }),
                         ))
                     }

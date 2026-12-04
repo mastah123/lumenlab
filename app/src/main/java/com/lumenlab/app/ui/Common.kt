@@ -1,5 +1,7 @@
 package com.lumenlab.app.ui
 
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -163,22 +165,78 @@ fun PreviewFrame(modifier: Modifier = Modifier, content: @Composable androidx.co
 }
 
 
-/** Details floating over the top left of the preview, one per line. Text with " · " in it is split into lines. */
+/** A value kept across openings of the app, so a mode's options are as you left them. */
+class PrefState<T>(initial: T, private val save: (T) -> Unit) : androidx.compose.runtime.MutableState<T> {
+    private val state = mutableStateOf(initial)
+    override var value: T
+        get() = state.value
+        set(v) {
+            state.value = v
+            save(v)
+        }
+    override fun component1(): T = value
+    override fun component2(): (T) -> Unit = { value = it }
+}
+
+private const val MODE_PREFS = "lumenlab_mode_options"
+
+@Composable
+fun rememberPref(key: String, default: Int): androidx.compose.runtime.MutableState<Int> {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return remember(key) {
+        val prefs = context.getSharedPreferences(MODE_PREFS, android.content.Context.MODE_PRIVATE)
+        PrefState(prefs.getInt(key, default)) { prefs.edit().putInt(key, it).apply() }
+    }
+}
+
+@Composable
+fun rememberPref(key: String, default: Boolean): androidx.compose.runtime.MutableState<Boolean> {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return remember(key) {
+        val prefs = context.getSharedPreferences(MODE_PREFS, android.content.Context.MODE_PRIVATE)
+        PrefState(prefs.getBoolean(key, default)) { prefs.edit().putBoolean(key, it).apply() }
+    }
+}
+
+/**
+ * Details floating over the top left of the preview, one per line. Text with " · " in it is split into lines.
+ * The arrow above them hides or shows the details, in every mode.
+ */
 @Composable
 fun androidx.compose.foundation.layout.BoxScope.FloatingInfo(lines: List<String?>, error: Boolean = false, topPad: androidx.compose.ui.unit.Dp = 0.dp) {
     val parts = lines.filterNotNull().flatMap { it.split(" · ") }.filter { it.isNotBlank() }
     if (parts.isEmpty()) return
+    var shown by rememberPref("details_shown", true)
     Column(
         modifier = Modifier
             .align(Alignment.TopStart)
             .padding(start = 8.dp, end = 8.dp, bottom = 8.dp, top = 8.dp + topPad)
-            .widthIn(max = 240.dp)
-            .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp),
+            .widthIn(max = 240.dp),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
     ) {
-        parts.forEach {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = if (error) MaterialTheme.colorScheme.error else Color.White)
+        androidx.compose.foundation.layout.Box(
+            Modifier
+                .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                .clickable { shown = !shown }
+                .padding(horizontal = 8.dp, vertical = 2.dp),
+        ) {
+            androidx.compose.material3.Icon(
+                if (shown) androidx.compose.material.icons.Icons.Filled.ExpandLess else androidx.compose.material.icons.Icons.Filled.ExpandMore,
+                if (shown) "Hide details" else "Show details",
+                tint = if (error) MaterialTheme.colorScheme.error else Color.White,
+            )
+        }
+        if (shown || error) {
+            Column(
+                modifier = Modifier
+                    .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp),
+            ) {
+                parts.forEach {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = if (error) MaterialTheme.colorScheme.error else Color.White)
+                }
+            }
         }
     }
 }

@@ -155,8 +155,8 @@ private fun FocusContent(
     var ready by remember { mutableStateOf(false) }
     var previewError by remember { mutableStateOf<String?>(null) }
 
-    var wanted by rememberSaveable { mutableStateOf(12) }
-    var rangeIndex by rememberSaveable { mutableStateOf(0) }
+    var wanted by rememberPref("focus.wanted", 12)
+    var rangeIndex by rememberPref("focus.rangeIndex", 0)
     val canFocus = limits.manualFocus && limits.minFocusDiopters > 0f
     var phase by remember { mutableStateOf(FocusPhase.Ready) }
     var taken by remember { mutableStateOf(0) }

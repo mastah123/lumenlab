@@ -102,7 +102,10 @@ fun QueueScreen(settings: AppSettings, onSettings: (AppSettings) -> Unit, onBack
             if (items.isEmpty()) {
                 Text("Nothing in the queue.", color = colors.onSurfaceVariant)
             } else {
-                items.asReversed().forEach { item -> QueueCard(item) { loc -> open(context, loc) } }
+                items.asReversed().forEach { item -> QueueCard(item) { loc ->
+                    open(context, loc)
+                    ProcessQueue.dismiss(item.id)
+                } }
                 if (items.any { it.state != QueueState.Waiting && it.state != QueueState.Running }) {
                     TextButton(onClick = { ProcessQueue.clearFinished() }) { Text("Clear finished") }
                 }

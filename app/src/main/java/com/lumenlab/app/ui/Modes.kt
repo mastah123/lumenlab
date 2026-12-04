@@ -32,16 +32,16 @@ enum class Mode(val label: String) {
     Normal("PHOTO"),
     Astro("STACK"),
     Trails("TRAILS"),
-    DoubleExp("DOUBLE"),
-    Super("SUPER"),
-    Focus("FOCUS"),
     Paint("PAINT"),
+    Super("SUPER"),
+    DoubleExp("DOUBLE"),
+    Focus("FOCUS"),
     Lapse("LAPSE"),
     RawStack("RAW"),
     More("MORE");
 
     /** Whether the mode has its own tab. The others are opened from the MORE grid and appear as a tab while in use. */
-    val onBar: Boolean get() = this == Normal || this == Astro || this == Trails || this == More
+    val onBar: Boolean get() = this == Normal || this == Astro || this == Trails || this == Paint || this == Super || this == More
 }
 
 /** Remembers where the tabs were scrolled to, because each mode has its own screen and its own copy of the tabs. */

@@ -103,10 +103,6 @@ fun MoreScreen(
                         Text("Version ${profile.appVersion.ifEmpty { "unknown" }}", style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant)
                     }
-                    Column(horizontalAlignment = Alignment.End) {
-                        BarIcon(Icons.Filled.Settings, "Settings", false, true) { onOpenSettings() }
-                        TempChip(thermal, Thermal.level(thermal, settings.tempPreset)) {}
-                    }
                 }
 
                 val queued by ProcessQueue.items.collectAsState()
@@ -114,9 +110,7 @@ fun MoreScreen(
                 val items = listOf(
                     GridItem(Icons.Filled.Queue, if (waiting == 0) "QUEUE" else "QUEUE ($waiting)", onOpenQueue),
                     GridItem(Icons.Filled.FilterNone, "DOUBLE") { onMode(Mode.DoubleExp) },
-                    GridItem(Icons.Filled.ZoomIn, "SUPER") { onMode(Mode.Super) },
                     GridItem(Icons.Filled.CenterFocusStrong, "FOCUS") { onMode(Mode.Focus) },
-                    GridItem(Icons.Filled.Brush, "PAINT") { onMode(Mode.Paint) },
                     GridItem(Icons.Filled.Timelapse, "TIME-LAPSE") { onMode(Mode.Lapse) },
                     GridItem(Icons.Filled.RawOn, "RAW STACK") { onMode(Mode.RawStack) },
                     GridItem(Icons.Filled.Layers, if (captures == 0) "STUDIO" else "STUDIO ($captures)", onOpenStack),
@@ -146,18 +140,6 @@ fun MoreScreen(
                     }
                 }
 
-                Card(modifier = Modifier.fillMaxWidth(), colors = cardColors) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Phone check", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-                        StatusRow("Manual control", readiness.title)
-                        StatusRow("Longest exposure", best?.describe() ?: "Not checked")
-                        OutlinedButton(onClick = onOpenSettings, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
-                            Icon(Icons.Filled.Settings, null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("Settings")
-                        }
-                    }
-                }
             }
             tabs()
         }

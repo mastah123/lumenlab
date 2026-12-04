@@ -151,9 +151,9 @@ private fun PaintContent(
     var ready by remember { mutableStateOf(false) }
     var previewError by remember { mutableStateOf<String?>(null) }
 
-    var lengthIndex by rememberSaveable { mutableStateOf(1) }
-    var timeIndex by rememberSaveable { mutableStateOf(1) }
-    var isoIndex by rememberSaveable { mutableStateOf(1) }
+    var lengthIndex by rememberPref("paint.lengthIndex", 1)
+    var timeIndex by rememberPref("paint.timeIndex", 1)
+    var isoIndex by rememberPref("paint.isoIndex", 1)
     var wanted by remember { mutableStateOf(1) }
     var liveTrail by remember { mutableStateOf<Bitmap?>(null) }
     val canPaint = limits.manualAvailable

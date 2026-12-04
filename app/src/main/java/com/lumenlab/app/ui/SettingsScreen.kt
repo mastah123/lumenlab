@@ -1,5 +1,6 @@
 package com.lumenlab.app.ui
 
+import com.lumenlab.app.camera.bestBackLimit
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -69,6 +70,7 @@ fun SettingsScreen(
     settings: AppSettings,
     onSettings: (AppSettings) -> Unit,
     profile: DeviceProfile,
+    cameras: List<com.lumenlab.app.camera.CameraInfo>,
     onResetProfile: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -175,6 +177,11 @@ fun SettingsScreen(
             SectionTitle("Camera details", Icons.Filled.PhoneAndroid)
             SettingsCard {
                 Text(profile.device, color = colors.onSurfaceVariant)
+                val readiness = remember(cameras) { com.lumenlab.app.camera.assessReadiness(cameras) }
+                val best = remember(profile) { profile.bestBackLimit() }
+                Text("Phone check", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
+                Text("Manual control: ${readiness.title}")
+                Text("Longest exposure: ${best?.describe() ?: "not checked yet"}")
                 profile.cameras.forEach { c ->
                     Text("Camera ${c.cameraId} · ${c.facing}", fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(top = 6.dp))

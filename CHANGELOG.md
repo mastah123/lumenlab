@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.63.0] - 2026-12-05
+### Added
+- A mode's options are remembered the next time you open the app (FOCUS, LAPSE, PAINT, RAW and SUPER).
+- An arrow above the details hides or shows them, in every mode. The choice is remembered.
+- SUPER: Auto or Manual, with Shutter and ISO chips in Manual.
+- Settings, Camera details: the phone check (manual control and longest exposure).
+### Changed
+- PAINT and SUPER are tabs next to TRAILS.
+- Opening a finished shot in Queue removes it from the list as well as its notification.
+- SUPER takes 2 photos at least (it asked for 3 before).
+### Removed
+- The temperature chip and gear at the top of MORE, and the phone check card there.
+
 ## [0.62.0] - 2026-12-05
 ### Added
 - SUPER: the Photos chip is a slider from 2 to 10. FOCUS: the Photos chip is a slider from 3 to 30.

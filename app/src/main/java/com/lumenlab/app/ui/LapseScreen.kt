@@ -160,12 +160,12 @@ private fun LapseContent(
     var ready by remember { mutableStateOf(false) }
     var previewError by remember { mutableStateOf<String?>(null) }
 
-    var intervalIndex by rememberSaveable { mutableStateOf(3) }
-    var durationIndex by rememberSaveable { mutableStateOf(2) }
-    var fpsIndex by rememberSaveable { mutableStateOf(1) }
-    var sizeIndex by rememberSaveable { mutableStateOf(1) }
-    var fixedExposure by rememberSaveable { mutableStateOf(false) }
-    var deflicker by rememberSaveable { mutableStateOf(true) }
+    var intervalIndex by rememberPref("lapse.intervalIndex", 3)
+    var durationIndex by rememberPref("lapse.durationIndex", 2)
+    var fpsIndex by rememberPref("lapse.fpsIndex", 1)
+    var sizeIndex by rememberPref("lapse.sizeIndex", 1)
+    var fixedExposure by rememberPref("lapse.fixedExposure", false)
+    var deflicker by rememberPref("lapse.deflicker", true)
     var phase by remember { mutableStateOf(LapsePhase.Ready) }
     var taken by remember { mutableStateOf(0) }
     var wanted by remember { mutableStateOf(0) }

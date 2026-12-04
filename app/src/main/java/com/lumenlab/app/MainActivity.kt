@@ -233,6 +233,7 @@ private fun LumenlabApp() {
                 settings = settings,
                 onSettings = updateSettings,
                 profile = profile,
+                cameras = cameras,
                 onResetProfile = {
                     limits = ProfileStore.reset(context)
                     calibrationSkipped = false

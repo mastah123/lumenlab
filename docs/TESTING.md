@@ -99,8 +99,14 @@ Not covered by automated tests: Camera2 capture, stacking and double exposure im
 - [ ] No Dark or Boost button on any camera screen, and the Studio has no brightness boost or dark frame text
 - [ ] Trails details no longer show "originals not kept" or gaps; Astro details no longer show the 2×2 text
 - [ ] DOUBLE: take a dark shape against a bright sky as the first photo; step 2 shows the live view only inside the shape and the first photo around it; View: Ghost switches to the old ghost; the blend is Shape by default and the saved photo has the second photo only inside the shape; a photo with no clear shape starts in Ghost view and Blend
+- [ ] Tabs read PHOTO, STACK, TRAILS, PAINT, SUPER, MORE; PAINT and SUPER are no longer in MORE
+- [ ] Options are remembered after closing and reopening the app: FOCUS photos and range, LAPSE every/for/fps/size, PAINT time/each photo/ISO, RAW, SUPER photos and Auto/Manual
+- [ ] Settings, Camera details: Phone check lines (Manual control, Longest exposure) show
+- [ ] Every mode with details: the arrow above them hides and shows them, and it stays that way in other modes and after reopening
+- [ ] SUPER Mode chip: Auto and Manual; Manual shows Shutter and ISO chips and the preview follows them; photos use them
+- [ ] Queue: after tapping Open on a finished shot, that entry leaves the list and its notification is gone
 - [ ] Mode tabs scroll sideways and the selected tab stays in view after switching mode
-- [ ] MORE: Stacking Studio, Camera info, Phone check, Settings shortcut
+- [ ] MORE: Stacking Studio, Camera info and Settings tiles; no temperature chip or gear at the top, no Phone check card
 - [ ] Settings: night mode (red), temperature protection, storage options
 - [ ] First launch on a fresh install: the camera permission is asked, then "Getting your camera ready" appears for up to two minutes, then the camera opens; MORE, Phone check shows the longest exposure; Skip for now opens the camera and the check runs again at the next launch; Settings, Camera details, Check again runs it again
 - [ ] Settings has no RAW test, live stacking test, experiments or Long exposure section

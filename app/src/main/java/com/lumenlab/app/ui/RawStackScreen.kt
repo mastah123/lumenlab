@@ -154,9 +154,9 @@ private fun RawStackContent(
     var ready by remember { mutableStateOf(false) }
     var previewError by remember { mutableStateOf<String?>(null) }
 
-    var exposureIndex by rememberSaveable { mutableStateOf(2) }
-    var isoIndex by rememberSaveable { mutableStateOf(1) }
-    var framesIndex by rememberSaveable { mutableStateOf(1) }
+    var exposureIndex by rememberPref("raw.exposureIndex", 2)
+    var isoIndex by rememberPref("raw.isoIndex", 1)
+    var framesIndex by rememberPref("raw.framesIndex", 1)
     var phase by remember { mutableStateOf(RawPhase.Ready) }
     var taken by remember { mutableStateOf(0) }
     var stopEarly by remember { mutableStateOf(false) }

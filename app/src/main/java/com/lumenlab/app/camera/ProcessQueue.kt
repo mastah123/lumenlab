@@ -116,6 +116,11 @@ object ProcessQueue {
         finishIfIdle()
     }
 
+    /** Removes one finished shot from the list, once the person has opened its result. */
+    fun dismiss(id: Long) {
+        _items.value = _items.value.filter { it.id != id || it.state == QueueState.Waiting || it.state == QueueState.Running }
+    }
+
     fun clearFinished() {
         _items.value = _items.value.filter { it.state == QueueState.Waiting || it.state == QueueState.Running }
     }
