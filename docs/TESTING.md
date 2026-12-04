@@ -83,6 +83,7 @@ Not covered by automated tests: Camera2 capture, stacking, panorama and double e
 - [ ] HDR: the first photo of each exposure matches the intended brightness (no frame from the previous exposure)
 - [ ] HDR, PAINT, SUPER, FOCUS, PANO show a gallery tile left of the shutter, the shutter stays centred, and tapping the tile opens the gallery (the tile updates after a save)
 - [ ] HDR Grain chip (Off, Low, Medium, High): the result is clearly smoother on Medium or High than on Off in a dim room, and edges stay sharp
+- [ ] On a tripod, STACK, HDR, FOCUS and SUPER queue jobs finish (Done) even in a bright scene without stars; none shows "could not be merged"
 - [ ] HDR finishes without failing (queue shows Done) on a support and handheld
 - [ ] PHOTO: tap the preview in Auto; the ring shows and focus and brightness move to that spot (a close object versus a far one)
 - [ ] TRAILS opens in Auto (CONTROLS shows Auto); switching to Manual sets the long exposure, Every panel and low-ISO presets

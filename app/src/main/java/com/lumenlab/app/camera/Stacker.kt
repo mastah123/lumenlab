@@ -135,7 +135,8 @@ object Stacker {
                     rejected++
                 } else {
                     val fit = align(refStars, stars, size.first, size.second, rotate)
-                    if (fit == null) rejected++
+                    // A frame that cannot be lined up is still stacked where it is, which is right on a tripod.
+                    if (fit == null) placed += Placed(ref, 0, 0, weightOf(index))
                     else placed += Placed(
                         ref, (fit.tx * 2).roundToInt(), (fit.ty * 2).roundToInt(), weightOf(index),
                         fit.theta, fit.tx * 2, fit.ty * 2,

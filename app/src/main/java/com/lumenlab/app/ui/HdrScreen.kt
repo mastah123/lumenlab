@@ -299,9 +299,9 @@ private fun HdrContent(
                                 if (loaded != null) {
                                     shift = SuperRes.estimateShift(refLuma, loaded.luma, w, h)
                                     // The photos differ in brightness, so only the movement is checked.
-                                    if (SuperRes.usable(shift, w, maxError = 60f)) {
-                                        px = FocusStack.warp(loaded.px, w, h, shift.dx, shift.dy)
-                                    }
+                                    // A photo that cannot be lined up is still used where it is.
+                                    px = if (SuperRes.usable(shift, w, maxError = 60f)) FocusStack.warp(loaded.px, w, h, shift.dx, shift.dy) else loaded.px
+                                    if (px === loaded.px) shift = SuperRes.Shift(0f, 0f, 0f)
                                 }
                             }
                             if (px != null) {
@@ -312,7 +312,7 @@ private fun HdrContent(
                             p.progress = 0.4f * (i + 1) / jpegs.size
                         }
                         val used = indices.count { it >= 0 }
-                        if (used < 2) return@withContext null
+                        if (used < 1) return@withContext null
                         // Pass 2: blend.
                         for (i in jpegs.indices) {
                             if (indices[i] < 0) continue

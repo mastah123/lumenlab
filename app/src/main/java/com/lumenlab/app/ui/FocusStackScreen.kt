@@ -289,16 +289,15 @@ private fun FocusContent(
                                 if (loaded != null) {
                                     val shift = SuperRes.estimateShift(refLuma, loaded.luma, w, h)
                                     // Photos focused at other distances differ a lot, so only the movement is checked.
-                                    if (SuperRes.usable(shift, w, maxError = 60f)) {
-                                        aligned = FocusStack.warp(loaded.px, w, h, shift.dx, shift.dy)
-                                    }
+                                    // A photo that cannot be lined up is still used where it is.
+                                    aligned = if (SuperRes.usable(shift, w, maxError = 60f)) FocusStack.warp(loaded.px, w, h, shift.dx, shift.dy) else loaded.px
                                 }
                             }
                             if (aligned != null) acc.add(aligned) else skipped++
                             p.label = "Merging photo ${i + 1} of ${jpegs.size}"
                             p.progress = 0.9f * (i + 1) / jpegs.size
                         }
-                        if (acc.count < 2) return@withContext null
+                        if (acc.count < 1) return@withContext null
                         val merged = acc.result()
                         p.label = "Saving"
                         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)

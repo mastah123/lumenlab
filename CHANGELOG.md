@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.61.0] - 2026-12-04
+### Changed
+- Stacking no longer gives up on a photo that cannot be lined up. In STACK, HDR, FOCUS and SUPER such a photo is stacked where it is (right on a tripod), and a shot is only dropped if nothing could be read. This removes the "could not be merged / blended" failures in the queue.
+
 ## [0.60.0] - 2026-12-04
 ### Added
 - STACK: a stack of 20 or more frames per batch, or "After" with 20 or more frames, is handed to the queue. You can shoot again right away, the batches are stacked in the queue, and a last queued step combines them into one photo.

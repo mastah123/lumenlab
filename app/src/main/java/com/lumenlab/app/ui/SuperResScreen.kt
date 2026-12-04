@@ -251,7 +251,7 @@ private fun SuperContent(
                         val decoded = ArrayList<IntArray>(sameSize.map { it.px })
                         val scores = ArrayList<Double>(sameSize.map { it.score })
                         jpegs.clear()
-                        if (decoded.size < 3) return@withContext null
+                        if (decoded.isEmpty()) return@withContext null
                         val refIndex = scores.indices.maxByOrNull { scores[it] } ?: 0
                         val refLuma = SuperRes.luma(decoded[refIndex])
                         p.label = "Lining up photos"
@@ -261,11 +261,12 @@ private fun SuperContent(
                             if (i == refIndex) { shifts += SuperRes.Shift(0f, 0f, 0f); used++ }
                             else {
                                 val s = SuperRes.estimateShift(refLuma, SuperRes.luma(px), w, h)
-                                if (SuperRes.usable(s, w)) { shifts += s; used++ } else shifts += null
+                                if (SuperRes.usable(s, w)) shifts += s else shifts += SuperRes.Shift(0f, 0f, 0f)
+                                used++
                             }
                             p.progress = 0.2f + 0.4f * (i + 1) / decoded.size
                         }
-                        if (used < 3) return@withContext null
+                        if (used < 1) return@withContext null
                         p.label = "Merging"
                         val merged = SuperRes.merge(decoded, shifts, refIndex, w, h, 2) { f -> p.progress = 0.6f + 0.35f * f }
                         decoded.clear()
