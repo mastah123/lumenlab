@@ -184,25 +184,6 @@ fun androidx.compose.foundation.layout.BoxScope.FloatingInfo(lines: List<String?
 }
 
 
-/** Options (chips and sliders) laid over the bottom of the preview. */
-@Composable
-fun androidx.compose.foundation.layout.BoxScope.OptionsOverlay(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    Column(
-        modifier = Modifier
-            .align(Alignment.BottomCenter)
-            .fillMaxWidth()
-            .background(Color.Black.copy(alpha = 0.55f))
-            .padding(vertical = 6.dp),
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp),
-        content = content,
-    )
-}
-
-/** A row of chips that scrolls sideways when it is wider than the screen. */
-@Composable
-fun Modifier.optionRow(): Modifier =
-    this.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp)
-
 /** One setting for the strip over the preview: a name, its possible values, the chosen one and what to do when it changes. */
 class StripOption(
     val label: String,

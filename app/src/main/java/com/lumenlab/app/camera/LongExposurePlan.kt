@@ -145,29 +145,3 @@ fun assess(result: ProbeResult): Verdict {
     } else emptyList()
     return Verdict(path, frameNs, summary, rows)
 }
-
-fun probeReport(device: String, results: List<ProbeResult>): String = buildString {
-    appendLine("Lumenlab - Long Exposure Test")
-    appendLine("Device: $device")
-    results.forEach { r ->
-        val v = assess(r)
-        appendLine()
-        appendLine("Camera ${r.cameraId}: ${v.path.title}")
-        if (r.modeLabel.isNotEmpty()) appendLine("  Mode: ${r.modeLabel}${if (r.darkRoom) ", dark room" else ""}")
-        appendLine("  ${v.summary}")
-        r.steps.forEach { s ->
-            val got = s.appliedNs?.let(::formatExposure) ?: "no result"
-            val luma = s.luma?.let { " luma %.0f".format(Locale.US, it) } ?: ""
-            val verdictText = when { s.honored -> "OK"; s.echoed -> "ECHOED (${s.echoReason})"; else -> "NOT HONORED" }
-            appendLine("  Requested ${formatExposure(s.requestedNs)} -> got $got $verdictText$luma${s.timing()}")
-        }
-        if (r.manualHonored) appendLine("  Brightness check: ${r.brightnessCheck().status} - ${r.brightnessCheck().detail}")
-        if (r.isoRequested != null) {
-            appendLine("  ISO requested ${r.isoRequested} -> got ${r.isoApplied ?: "n/a"}")
-        }
-        r.autoBoostNs?.let { appendLine("  Auto exposure at max boost: ${formatExposure(it)}") }
-        v.rows.forEach {
-            appendLine("  ${it.targetSeconds} s total -> ${it.framesLabel()}, noise x${"%.1f".format(Locale.US, it.snrGain)} better")
-        }
-    }
-}

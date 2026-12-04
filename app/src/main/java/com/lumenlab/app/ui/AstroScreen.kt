@@ -1459,23 +1459,6 @@ internal fun StripChip(
 }
 
 @Composable
-private fun Thumbnail(bitmap: Bitmap?, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(10.dp)
-    Box(
-        modifier = Modifier.size(56.dp).clip(shape).border(1.dp, colors.outline, shape).clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (bitmap != null) {
-            Image(bitmap = bitmap.asImageBitmap(), contentDescription = "Last capture",
-                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        } else {
-            Icon(Icons.Filled.PhotoLibrary, "No photo yet", tint = colors.outline)
-        }
-    }
-}
-
-@Composable
 private fun Shutter(enabled: Boolean, label: String, progress: Float?, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Box(modifier = Modifier.size(88.dp), contentAlignment = Alignment.Center) {

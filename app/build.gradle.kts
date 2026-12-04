@@ -16,8 +16,8 @@ android {
         applicationId = "com.lumenlab.app"
         minSdk = 28
         targetSdk = 34
-        versionCode = 65
-        versionName = "0.61.0"
+        versionCode = 66
+        versionName = "0.61.1"
     }
 
     signingConfigs {

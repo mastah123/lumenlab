@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.61.1] - 2026-12-04
+### Changed
+- Cleanup: removed unused code (the long exposure test report text, two unused option layouts and an unused thumbnail). No change in behaviour.
+
 ## [0.61.0] - 2026-12-04
 ### Changed
 - Stacking no longer gives up on a photo that cannot be lined up. In STACK, HDR, FOCUS and SUPER such a photo is stacked where it is (right on a tripod), and a shot is only dropped if nothing could be read. This removes the "could not be merged / blended" failures in the queue.
