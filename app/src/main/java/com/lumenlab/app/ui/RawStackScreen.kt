@@ -329,7 +329,7 @@ private fun RawStackContent(
                     }
                     GridOverlay(settings.grid)
                     CountdownOverlay(countdown)
-                    FloatingInfo(listOf(hint, note), previewError != null)
+                    FloatingInfo(listOf(hint, "${RAW_FRAMES[framesIndex].label} frames · ${RAW_EXPOSURES[exposureIndex].label} each · ISO ${RAW_ISOS[isoIndex].label} · about ${RAW_FRAMES[framesIndex].value * RAW_EXPOSURES[exposureIndex].value} s · saved as DNG", note), previewError != null)
                     if (phase == RawPhase.Ready) {
                         OptionStrip(listOf(
                         StripOption("Each frame", RAW_EXPOSURES.map { it.label }, exposureIndex, onPick = { exposureIndex = it }),

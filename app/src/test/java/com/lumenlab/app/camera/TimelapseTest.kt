@@ -102,4 +102,16 @@ class TimelapseTest {
         assertEquals(0.toByte(), padded.get(1))
         assertEquals(6.toByte(), padded.get(10))
     }
+
+    @Test fun videoSizeEstimateGrowsWithLengthAndSize() {
+        val short = LapsePlan.videoMegabytes(1920, 30, 6.0)
+        val long = LapsePlan.videoMegabytes(1920, 30, 12.0)
+        assertTrue(short >= 1)
+        assertTrue(long >= short * 2 - 1)
+        assertTrue(LapsePlan.videoMegabytes(1920, 30, 6.0) > LapsePlan.videoMegabytes(1280, 30, 6.0))
+    }
+
+    @Test fun oneSecondIntervalGivesOneFramePerSecond() {
+        assertEquals(600, LapsePlan.frames(600, 1))
+    }
 }

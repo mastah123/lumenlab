@@ -207,9 +207,6 @@ internal fun BarIcon(
 }
 
 
-/** Opens the app's gallery. Provided once by the main screen so any camera mode can show a gallery button. */
-val LocalOpenGallery = staticCompositionLocalOf<() -> Unit> { {} }
-
 /**
  * The newest saved photo as a small tile, shown left of the shutter. Tapping it shows the photo in the phone's gallery, like a finished queue shot. [refreshKey] is
  * anything that changes after a photo has been saved (the mode's phase, say), which reloads the tile.
@@ -218,19 +215,26 @@ val LocalOpenGallery = staticCompositionLocalOf<() -> Unit> { {} }
 fun GalleryButton(refreshKey: Any? = null) {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
-    val open = LocalOpenGallery.current
     var thumb by remember { mutableStateOf<Bitmap?>(null) }
     var uri by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(refreshKey) {
-        val latest = withContext(Dispatchers.IO) { RecentCapture.latest(context) }
-        if (latest != null) {
-            thumb = latest.thumb
-            uri = latest.uri
+    // Coming back from the phone's gallery, the tile is read again, so a deleted photo disappears from it.
+    var resumed by remember { mutableStateOf(0) }
+    val owner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(owner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) resumed++
         }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(refreshKey, resumed) {
+        val latest = withContext(Dispatchers.IO) { RecentCapture.latest(context) }
+        thumb = latest?.thumb
+        uri = latest?.uri
     }
     val shape = RoundedCornerShape(10.dp)
     Box(
-        modifier = Modifier.size(56.dp).clip(shape).border(1.dp, colors.outline, shape).clickable { uri?.let { RecentCapture.open(context, it) } ?: open() },
+        modifier = Modifier.size(56.dp).clip(shape).border(1.dp, colors.outline, shape).clickable { uri?.let { RecentCapture.open(context, it) } ?: RecentCapture.openGallery(context) },
         contentAlignment = Alignment.Center,
     ) {
         val t = thumb

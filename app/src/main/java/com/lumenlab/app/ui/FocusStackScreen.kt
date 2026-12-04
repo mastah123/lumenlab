@@ -92,7 +92,8 @@ import kotlinx.coroutines.withContext
 
 private enum class FocusPhase { Ready, Capturing, Merging, Done }
 
-private val FRAME_CHOICES = listOf(8, 12, 16)
+/** Every whole number from 3 to 30, so the Photos chip is a slider. */
+private val FRAME_CHOICES = (3..30).toList()
 
 private class FocusRange(val label: String, val endFraction: Float)
 
@@ -412,7 +413,7 @@ private fun FocusContent(
                     }
                     GridOverlay(settings.grid)
                     CountdownOverlay(countdown)
-                    FloatingInfo(listOf(hint, note), previewError != null)
+                    FloatingInfo(listOf(hint, "$wanted photos · ${FOCUS_RANGES[rangeIndex].label} range · focus moves from near to far · done in the queue", note), previewError != null)
                     if (phase == FocusPhase.Ready) {
                         OptionStrip(listOf(
                             StripOption("Photos", FRAME_CHOICES.map { "$it" }, FRAME_CHOICES.indexOf(wanted).coerceAtLeast(0), onPick = { wanted = FRAME_CHOICES[it] }),

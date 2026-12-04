@@ -103,7 +103,7 @@ private enum class LapsePhase { Ready, Shooting, Encoding, Done }
 
 private class Choice(val label: String, val value: Int)
 
-private val INTERVALS = listOf(Choice("2 s", 2), Choice("5 s", 5), Choice("10 s", 10), Choice("30 s", 30), Choice("60 s", 60))
+private val INTERVALS = listOf(Choice("1 s", 1), Choice("2 s", 2), Choice("5 s", 5), Choice("10 s", 10), Choice("30 s", 30), Choice("60 s", 60))
 private val DURATIONS = listOf(
     Choice("10 min", 600), Choice("30 min", 1800), Choice("1 h", 3600), Choice("2 h", 7200), Choice("4 h", 14400), Choice("Until stopped", 0),
 )
@@ -160,7 +160,7 @@ private fun LapseContent(
     var ready by remember { mutableStateOf(false) }
     var previewError by remember { mutableStateOf<String?>(null) }
 
-    var intervalIndex by rememberSaveable { mutableStateOf(2) }
+    var intervalIndex by rememberSaveable { mutableStateOf(3) }
     var durationIndex by rememberSaveable { mutableStateOf(2) }
     var fpsIndex by rememberSaveable { mutableStateOf(1) }
     var sizeIndex by rememberSaveable { mutableStateOf(1) }
@@ -346,6 +346,15 @@ private fun LapseContent(
                         LapsePhase.Done -> "Done"
                     }
     val inPreview = phase == LapsePhase.Ready || phase == LapsePhase.Shooting
+    val lapseDetails = run {
+        val total = if (DURATIONS[durationIndex].value == 0) null else LapsePlan.frames(DURATIONS[durationIndex].value, INTERVALS[intervalIndex].value)
+        val megabytes = LapsePlan.videoMegabytes(SIZES[sizeIndex].value, FPS[fpsIndex].value, clip)
+        listOfNotNull(
+            "One photo every ${INTERVALS[intervalIndex].label}",
+            if (total != null) "$total photos over ${DURATIONS[durationIndex].label}" else "Runs until you stop it",
+            if (total != null) "Video ${LapsePlan.durationText(clip)} at ${FPS[fpsIndex].label} fps · ${SIZES[sizeIndex].label} · about $megabytes MB" else "${FPS[fpsIndex].label} fps · ${SIZES[sizeIndex].label}",
+        ).joinToString(" · ")
+    }
 
     Column(modifier = modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.Top) {
@@ -416,7 +425,7 @@ private fun LapseContent(
                     }
                     GridOverlay(settings.grid)
                     CountdownOverlay(countdown)
-                    FloatingInfo(listOf(hint, note), previewError != null)
+                    FloatingInfo(listOf(hint, lapseDetails, note), previewError != null)
                     if (phase == LapsePhase.Ready) {
                         OptionStrip(listOf(
                         StripOption("Every", INTERVALS.map { it.label }, intervalIndex, onPick = { intervalIndex = it }),

@@ -409,7 +409,14 @@ private fun PaintContent(
                     }
                     GridOverlay(settings.grid)
                     CountdownOverlay(countdown)
-                    FloatingInfo(listOf(hint, note), previewError != null)
+                    FloatingInfo(
+                        listOf(
+                            hint,
+                            "${PAINT_TIMES[timeIndex].label} · ${FRAME_LENGTHS[lengthIndex].label} per photo · ISO ${PAINT_ISOS[isoIndex]} · about ${LightPaint.framesFor(PAINT_TIMES[timeIndex].seconds, FRAME_LENGTHS[lengthIndex].ns.coerceIn(limits.minExposureNs, limits.maxExposureNs))} photos",
+                            note,
+                        ),
+                        previewError != null,
+                    )
                     if (phase == PaintPhase.Ready) {
                         OptionStrip(listOf(
                             StripOption("Time", PAINT_TIMES.map { t -> t.label }, timeIndex, onPick = { timeIndex = it }),

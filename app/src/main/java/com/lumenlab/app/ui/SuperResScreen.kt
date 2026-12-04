@@ -90,7 +90,8 @@ import kotlinx.coroutines.withContext
 
 private enum class SuperPhase { Ready, Capturing, Merging, Done }
 
-private val FRAME_CHOICES = listOf(6, 8, 10)
+/** Every whole number from 2 to 10, so the Photos chip is a slider. */
+private val FRAME_CHOICES = (2..10).toList()
 
 /** Super resolution: hold the phone, press the shutter, and a burst of photos is merged into one finer picture. */
 @Composable
@@ -379,7 +380,7 @@ private fun SuperContent(
                     }
                     GridOverlay(settings.grid)
                     CountdownOverlay(countdown)
-                    FloatingInfo(listOf(hint, note), previewError != null)
+                    FloatingInfo(listOf(hint, "$wanted photos · merged to twice the width and height · done in the queue", note), previewError != null)
                     if (phase == SuperPhase.Ready) {
                         OptionStrip(listOf(
                             StripOption("Photos", FRAME_CHOICES.map { "$it" }, FRAME_CHOICES.indexOf(wanted).coerceAtLeast(0), onPick = { wanted = FRAME_CHOICES[it] }),

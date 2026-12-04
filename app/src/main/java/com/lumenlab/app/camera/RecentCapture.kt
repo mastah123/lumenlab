@@ -42,4 +42,19 @@ object RecentCapture {
             context.startActivity(view)
         }
     }
+
+    /** Opens the phone's gallery app, for when there is no photo to show yet. */
+    fun openGallery(context: Context) {
+        runCatching {
+            val main = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_GALLERY)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(main)
+        }.onFailure {
+            runCatching {
+                val view = Intent(Intent.ACTION_VIEW, android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(view)
+            }
+        }
+    }
 }

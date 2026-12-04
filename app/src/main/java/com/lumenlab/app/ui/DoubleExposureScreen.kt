@@ -476,7 +476,7 @@ private fun DoubleContent(
                 }
                 GridOverlay(settings.grid)
                     CountdownOverlay(countdown)
-                    FloatingInfo(listOf(hint, note), previewError != null)
+                    FloatingInfo(listOf(hint, "2 photos · ${blend.label} · strength ${Math.round(strength * 100)}%", note), previewError != null)
                 if (step == Step.Second) {
                     OptionStrip(listOfNotNull(
                         if (cover != null) StripOption(

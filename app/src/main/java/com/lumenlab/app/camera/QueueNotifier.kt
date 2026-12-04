@@ -66,6 +66,15 @@ object QueueNotifier {
         runCatching { (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(ID) }
     }
 
+    /** Removes the "finished" notifications, once the person has opened a result. */
+    fun clearFinished(context: Context) {
+        runCatching {
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.cancel(DONE_ID)
+            manager.cancel(1001)
+        }
+    }
+
     fun finished(context: Context, text: String) {
         if (!Notifier.permitted(context)) return
         try {

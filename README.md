@@ -4,7 +4,7 @@
 
 An Android astrophotography camera that uses what your phone's camera hardware can really do. It checks the device through the Camera2 API and shows the real limits before you shoot. Fully offline.
 
-Version 0.61.1. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+Version 0.62.0. See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 
 ## Modes
 
@@ -15,8 +15,6 @@ The tab row holds PHOTO, STACK, TRAILS and MORE. MORE is a grid of the other mod
 | PHOTO | Plain auto camera |
 | STACK | Manual camera with bursts and stacking |
 | TRAILS | Timed shots merged into star trails |
-| HDR | Darker and brighter photos blended, with grain removed |
-| PANO | Turn the phone; photos are taken for you and stitched |
 | SUPER | Handheld burst merged into a finer picture |
 | FOCUS | Focus stacking |
 | PAINT | Light painting |
@@ -24,7 +22,7 @@ The tab row holds PHOTO, STACK, TRAILS and MORE. MORE is a grid of the other mod
 | LAPSE | Time-lapse saved as an MP4 |
 | RAW | RAW frames averaged into one DNG |
 
-Tools in MORE: Gallery, Stacking Studio, Queue, Moon and sky, Planner, Camera info and Settings.
+Tools in MORE: Stacking Studio, Queue, Moon and sky, Planner, Camera info and Settings.
 
 ## Main features
 
@@ -33,7 +31,7 @@ Tools in MORE: Gallery, Stacking Studio, Queue, Moon and sky, Planner, Camera in
 - A job queue: merging runs in the background with a notification, so the preview stays on.
 - The same layout in every mode: a 3:4 preview, details floating at the top left, one chip per setting along the bottom, and a quick bar for flash, timer and grid.
 - Moon phase, rise and set times, dark hours and Milky Way visibility worked out on the phone, plus a session planner.
-- Gallery with filters, share and delete. Dark interface with a red night mode.
+- Photos open in the phone's own gallery. Dark interface with a red night mode.
 
 ## Build
 

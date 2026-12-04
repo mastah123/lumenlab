@@ -122,6 +122,7 @@ private fun openNotificationSettings(context: android.content.Context) {
 }
 
 private fun open(context: android.content.Context, location: String) {
+    com.lumenlab.app.camera.QueueNotifier.clearFinished(context)
     if (location.endsWith(".mp4") || location.contains("/video/")) VideoStore.open(context, location)
     else RecentCapture.open(context, location)
 }

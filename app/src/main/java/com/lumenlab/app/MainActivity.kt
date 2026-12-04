@@ -37,19 +37,15 @@ import com.lumenlab.app.ui.AstroTheme
 import com.lumenlab.app.ui.DoubleExposureScreen
 import com.lumenlab.app.ui.Mode
 import com.lumenlab.app.ui.FocusStackScreen
-import com.lumenlab.app.ui.HdrScreen
 import com.lumenlab.app.ui.PaintScreen
 import com.lumenlab.app.ui.LapseScreen
 import com.lumenlab.app.ui.RawStackScreen
-import com.lumenlab.app.ui.GalleryScreen
 import com.lumenlab.app.ui.ModeTabs
 import com.lumenlab.app.ui.MoreScreen
 import com.lumenlab.app.ui.NightTheme
-import com.lumenlab.app.ui.PanoramaScreen
 import com.lumenlab.app.ui.SuperResScreen
 import com.lumenlab.app.ui.PlannerScreen
 import com.lumenlab.app.ui.QueueScreen
-import com.lumenlab.app.ui.LocalOpenGallery
 import com.lumenlab.app.ui.LocalUpdateSettings
 import com.lumenlab.app.camera.Notifier
 import com.lumenlab.app.camera.ProcessQueue
@@ -61,7 +57,7 @@ import com.lumenlab.app.ui.SkyScreen
 import com.lumenlab.app.ui.StackScreen
 import com.lumenlab.app.ui.TesterScreen
 
-private enum class Screen { Camera, Gallery, Stack, Tester, Planner, Sky, Settings, Queue }
+private enum class Screen { Camera, Stack, Tester, Planner, Sky, Settings, Queue }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -143,7 +139,7 @@ private fun LumenlabApp() {
     }
 
     AstroTheme(if (settings.redMode) NightTheme.Red else NightTheme.Dark) {
-        CompositionLocalProvider(LocalUpdateSettings provides updateSettings, LocalOpenGallery provides { screen = Screen.Gallery }) {
+        CompositionLocalProvider(LocalUpdateSettings provides updateSettings) {
         if (needsCalibration) {
             CalibrationScreen(
                 cameras = cameras,
@@ -168,7 +164,6 @@ private fun LumenlabApp() {
                         cameras = cameras,
                         profile = profile,
                         settings = settings,
-                        onOpenGallery = { screen = Screen.Gallery },
                         onOpenStack = { screen = Screen.Stack },
                         onOpenTester = { screen = Screen.Tester },
                         onOpenSky = { screen = Screen.Sky },
@@ -184,12 +179,6 @@ private fun LumenlabApp() {
                         tabs = tabs,
                     )
                     Mode.Focus -> FocusStackScreen(
-                        limits = limitsForControls,
-                        settings = settings,
-                        onOpenSettings = { screen = Screen.Settings },
-                        tabs = tabs,
-                    )
-                    Mode.Hdr -> HdrScreen(
                         limits = limitsForControls,
                         settings = settings,
                         onOpenSettings = { screen = Screen.Settings },
@@ -219,12 +208,6 @@ private fun LumenlabApp() {
                         onOpenSettings = { screen = Screen.Settings },
                         tabs = tabs,
                     )
-                    Mode.Pano -> PanoramaScreen(
-                        limits = limitsForControls,
-                        settings = settings,
-                        onOpenSettings = { screen = Screen.Settings },
-                        tabs = tabs,
-                    )
                     else -> AstroScreen(
                         limits = limitsForControls,
                         settings = settings,
@@ -236,7 +219,6 @@ private fun LumenlabApp() {
                     )
                 }
             }
-            Screen.Gallery -> GalleryScreen(onBack = { screen = Screen.Camera })
             Screen.Stack -> StackScreen(settings = settings, onBack = { screen = Screen.Camera })
             Screen.Planner -> PlannerScreen(
                 limits = limitsForControls,

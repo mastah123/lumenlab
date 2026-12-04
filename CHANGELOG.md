@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.62.0] - 2026-12-05
+### Added
+- SUPER: the Photos chip is a slider from 2 to 10. FOCUS: the Photos chip is a slider from 3 to 30.
+- LAPSE: a 1 s interval, and details over the preview (interval, photo count, video length, fps, size, estimated file size).
+- Details over the preview in FOCUS, SUPER, PAINT, DOUBLE and RAW, like STACK and TRAILS.
+### Changed
+- A big stack (20 or more frames per batch) is one queue entry that is updated as the batches finish, instead of one entry per batch and another to combine them.
+- Opening a finished shot in Queue removes the "Queue finished" notification.
+- The tile left of the shutter reads the newest photo again when you come back from the phone's gallery, so a deleted photo no longer stays in it.
+### Removed
+- The PANO and HDR modes, and the in-app Gallery. Photos open in the phone's own gallery.
+
 ## [0.61.1] - 2026-12-04
 ### Changed
 - Cleanup: removed unused code (the long exposure test report text, two unused option layouts and an unused thumbnail). No change in behaviour.

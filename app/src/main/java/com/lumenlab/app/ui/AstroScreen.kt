@@ -499,6 +499,7 @@ private fun AstroContent(
                 val batchFrames = mutableListOf<FrameRef>()
                 // Finished batches. The queue may fill this in while capturing goes on, so it is shared and kept in order by number.
                 class BatchDone(val no: Int, val ref: FrameRef, val weight: Int)
+                class BatchWork(val no: Int, val frames: Int, val info: SessionInfo)
                 val doneBatches = java.util.Collections.synchronizedList(mutableListOf<BatchDone>())
                 val failedBatches = java.util.concurrent.atomic.AtomicInteger(0)
                 var batchNo = 0
@@ -523,24 +524,25 @@ private fun AstroContent(
                     while (pending.isNotEmpty()) reap()
                 }
 
-                suspend fun stackBatch() {
-                    if (batchFrames.isEmpty()) return
-                    batchNo++
-                    val refs = batchFrames.toList()
-                    batchFrames.clear()
-                    phase = "Batch $batchNo · starting…"
-                    val info = SessionInfo(
-                        "${session}_B%02d".format(Locale.US, batchNo), refs, used.exposureNs, used.iso, used.manual,
-                    )
-                    val batchCount = max(1, (total + batch - 1) / max(1, batch))
-                    val no = batchNo
-                    if (bigStack && ProcessQueue.hasRoom()) {
-                        val id = ProcessQueue.enqueue(context, "Stack batch $no of $batchCount") { p ->
+                // One queue entry does the whole stack: it takes the batches as they fill, then combines them.
+                // Photos taken later are simply more batches in the same entry.
+                val batchChannel = kotlinx.coroutines.channels.Channel<BatchWork>(kotlinx.coroutines.channels.Channel.UNLIMITED)
+                var stackJobId = -1L
+                fun ensureStackJob(batchCount: Int): Boolean {
+                    if (stackJobId >= 0) return true
+                    if (!ProcessQueue.hasRoom()) return false
+                    stackJobId = ProcessQueue.enqueue(context, "Stack · $total frames") { p ->
+                        var n = 0
+                        val steps = batchCount + 1f
+                        while (true) {
+                            // A batch that does not arrive for a long time means the shot was abandoned.
+                            val work = kotlinx.coroutines.withTimeoutOrNull(600_000L) { batchChannel.receiveCatching().getOrNull() } ?: break
+                            n++
+                            p.label = "Stacking batch ${work.no} · ${work.frames} frames"
                             val r = try {
                                 withContext(ProcessQueue.dispatcher) {
-                                    Stacker.stack(context, info, method, false, folder = "Lumenlab/STACKED/BATCHES", previews = false, rotate = app.rotateAlign, flat = flat) { _, f ->
-                                        p.progress = f
-                                        p.label = "Stacking ${refs.size} frames"
+                                    Stacker.stack(context, work.info, method, false, folder = "Lumenlab/STACKED/BATCHES", previews = false, rotate = app.rotateAlign, flat = flat) { _, f ->
+                                        p.progress = minOf(0.95f, (n - 1 + f) / steps)
                                     }
                                 }
                             } catch (e: CancellationException) {
@@ -552,19 +554,57 @@ private fun AstroContent(
                             val loc = r?.savedLocation
                             val nm = r?.savedName
                             if (r != null && r.verified && loc != null && nm != null) {
-                                doneBatches.add(BatchDone(no, FrameRef(nm, loc, no), r.used))
+                                doneBatches.add(BatchDone(work.no, FrameRef(nm, loc, work.no), r.used))
                                 if (deleteOriginals) Originals.delete(context, r.usedRefs)
-                                QueueResult(loc, "Batch $no stacked ✓")
                             } else {
                                 failedBatches.incrementAndGet()
-                                QueueResult(null, "Batch $no could not be stacked. The frames were kept.")
                             }
                         }
-                        if (id >= 0) {
-                            queuedAny = true
-                            phase = ""
-                            return
+                        val done = synchronized(doneBatches) { doneBatches.sortedBy { it.no } }
+                        if (done.isEmpty()) {
+                            QueueResult(null, "The stack could not be made. The frames were kept.")
+                        } else {
+                            p.label = "Combining ${done.size} batches"
+                            val info = SessionInfo(session ?: "STACK", done.map { it.ref }, used.exposureNs, used.iso, used.manual)
+                            val r = try {
+                                withContext(ProcessQueue.dispatcher) {
+                                    Stacker.stack(context, info, method, false, weights = done.map { it.weight }, bin = true, rotate = app.rotateAlign) { label, f ->
+                                        p.label = label
+                                        p.progress = (n + f) / steps
+                                    }
+                                }
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Throwable) {
+                                CrashLog.record(context, e)
+                                null
+                            }
+                            if (r != null && r.verified && r.savedLocation != null) {
+                                if (deleteOriginals) Originals.delete(context, r.usedRefs)
+                                val failed = failedBatches.get()
+                                QueueResult(r.savedLocation, "Stack saved ✓ · ${r.used} frames" + if (failed > 0) " · $failed batches skipped" else "")
+                            } else QueueResult(null, "The batches could not be combined. They were kept.")
                         }
+                    }
+                    return stackJobId >= 0
+                }
+
+                suspend fun stackBatch() {
+                    if (batchFrames.isEmpty()) return
+                    batchNo++
+                    val refs = batchFrames.toList()
+                    batchFrames.clear()
+                    phase = "Batch $batchNo · starting…"
+                    val info = SessionInfo(
+                        "${session}_B%02d".format(Locale.US, batchNo), refs, used.exposureNs, used.iso, used.manual,
+                    )
+                    val batchCount = max(1, (total + batch - 1) / max(1, batch))
+                    val no = batchNo
+                    if (bigStack && ensureStackJob(batchCount)) {
+                        batchChannel.trySend(BatchWork(no, refs.size, info))
+                        queuedAny = true
+                        phase = ""
+                        return
                     }
                     val r = try {
                         Stacker.stack(context, info, method, false, folder = "Lumenlab/STACKED/BATCHES", previews = false, rotate = app.rotateAlign, flat = flat) { _, f ->
@@ -683,35 +723,8 @@ private fun AstroContent(
                             }
                         } else {
                             stackBatch()
-                            if (queuedAny) {
-                                // The last batch and the combining step wait in the queue behind the batches already there.
-                                val id = ProcessQueue.enqueue(context, "Combine stacked batches") { p ->
-                                    val done = synchronized(doneBatches) { doneBatches.sortedBy { it.no } }
-                                    if (done.isEmpty()) {
-                                        QueueResult(null, "No batch could be stacked. The frames were kept.")
-                                    } else {
-                                        val info = SessionInfo(session, done.map { it.ref }, used.exposureNs, used.iso, used.manual)
-                                        val r = try {
-                                            withContext(ProcessQueue.dispatcher) {
-                                                Stacker.stack(context, info, method, false, weights = done.map { it.weight }, bin = true, rotate = app.rotateAlign) { label, f ->
-                                                    p.progress = f
-                                                    p.label = label
-                                                }
-                                            }
-                                        } catch (e: CancellationException) {
-                                            throw e
-                                        } catch (e: Throwable) {
-                                            CrashLog.record(context, e)
-                                            null
-                                        }
-                                        if (r != null && r.verified && r.savedLocation != null) {
-                                            if (deleteOriginals) Originals.delete(context, r.usedRefs)
-                                            QueueResult(r.savedLocation, "Stack saved ✓ · ${r.used} frames")
-                                        } else QueueResult(null, "The batches could not be combined. They were kept.")
-                                    }
-                                }
-                                queuedFinal = id >= 0
-                            }
+                            batchChannel.close()
+                            queuedFinal = queuedAny && stackJobId >= 0
                             if (!queuedFinal && doneBatches.isNotEmpty()) {
                                 val done = doneBatches.sortedBy { it.no }
                                 phase = "Combining ${done.size} batches…"

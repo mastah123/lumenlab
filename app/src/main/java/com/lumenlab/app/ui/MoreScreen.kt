@@ -17,8 +17,6 @@ import androidx.compose.material.icons.filled.Brightness3
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.FilterNone
-import androidx.compose.material.icons.filled.HdrOn
-import androidx.compose.material.icons.filled.Panorama
 import androidx.compose.material.icons.filled.RawOn
 import androidx.compose.material.icons.filled.Timelapse
 import androidx.compose.material.icons.filled.ZoomIn
@@ -73,7 +71,6 @@ fun MoreScreen(
     cameras: List<CameraInfo>,
     profile: DeviceProfile,
     settings: AppSettings,
-    onOpenGallery: () -> Unit,
     onOpenStack: () -> Unit,
     onOpenTester: () -> Unit,
     onOpenSky: () -> Unit,
@@ -116,12 +113,9 @@ fun MoreScreen(
                 val waiting = queued.count { it.state == QueueState.Waiting || it.state == QueueState.Running }
                 val items = listOf(
                     GridItem(Icons.Filled.Queue, if (waiting == 0) "QUEUE" else "QUEUE ($waiting)", onOpenQueue),
-                    GridItem(Icons.Filled.PhotoLibrary, "GALLERY", onOpenGallery),
-                    GridItem(Icons.Filled.Panorama, "PANO") { onMode(Mode.Pano) },
                     GridItem(Icons.Filled.FilterNone, "DOUBLE") { onMode(Mode.DoubleExp) },
                     GridItem(Icons.Filled.ZoomIn, "SUPER") { onMode(Mode.Super) },
                     GridItem(Icons.Filled.CenterFocusStrong, "FOCUS") { onMode(Mode.Focus) },
-                    GridItem(Icons.Filled.HdrOn, "HDR") { onMode(Mode.Hdr) },
                     GridItem(Icons.Filled.Brush, "PAINT") { onMode(Mode.Paint) },
                     GridItem(Icons.Filled.Timelapse, "TIME-LAPSE") { onMode(Mode.Lapse) },
                     GridItem(Icons.Filled.RawOn, "RAW STACK") { onMode(Mode.RawStack) },

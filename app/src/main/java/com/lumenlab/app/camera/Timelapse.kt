@@ -35,6 +35,12 @@ object LapsePlan {
     fun bitrate(width: Int, height: Int, fps: Int): Int =
         (width.toLong() * height * fps * 0.2).toLong().coerceIn(2_000_000L, 20_000_000L).toInt()
 
+    /** About how big the video is, in megabytes, for a 16:9 picture. */
+    fun videoMegabytes(longSide: Int, fps: Int, clipSeconds: Double): Int {
+        val bits = bitrate(longSide, longSide * 9 / 16, fps).toDouble() * clipSeconds
+        return max(1, (bits / 8_000_000.0).roundToInt())
+    }
+
     fun durationText(seconds: Double): String =
         if (seconds >= 60) "%d min %d s".format((seconds / 60).toInt(), (seconds % 60).toInt()) else "%.0f s".format(seconds)
 }
