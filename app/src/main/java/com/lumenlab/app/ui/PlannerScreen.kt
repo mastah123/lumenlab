@@ -57,7 +57,7 @@ private fun batteryPercent(context: Context): Int? {
     return if (level in 1..100) level else null
 }
 
-/** Works out a night's session: frames, time, storage and battery, and sends the frame count to the ASTRO tab. */
+/** Works out a night's session: frames, time, storage and battery, and sends the frame count to the STACK tab. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlannerScreen(
@@ -146,9 +146,9 @@ fun PlannerScreen(
             Button(
                 onClick = { onSettings(settings.copy(frameCount = usable)) },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Use $usable frames on the ASTRO tab") }
+            ) { Text("Use $usable frames on the STACK tab") }
             Text(
-                "This sets the frame count. Set the exposure to $frameSeconds s with the exposure control on the ASTRO tab. " +
+                "This sets the frame count. Set the exposure to $frameSeconds s with the exposure control on the STACK tab. " +
                     "Stack often so a crash does not lose the night.",
                 style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 16.dp),

@@ -152,13 +152,7 @@ fun SettingsScreen(
                     "How hard the phone works on queued shots in the background",
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
                 )
-                QueueSpeed.values().forEach { speed ->
-                    OptionRow(
-                        selected = settings.queueSpeed == speed,
-                        title = speed.label,
-                        detail = speed.detail,
-                    ) { onSettings(settings.copy(queueSpeed = speed)) }
-                }
+                SpeedPicker(settings.queueSpeed) { onSettings(settings.copy(queueSpeed = it)) }
             }
 
             SectionTitle("Safety", Icons.Filled.DeviceThermostat)

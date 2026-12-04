@@ -5,6 +5,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -93,14 +94,7 @@ fun QueueScreen(settings: AppSettings, onSettings: (AppSettings) -> Unit, onBack
             }
             Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = colors.surface)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SectionTitle("Speed")
-                    QueueSpeed.values().forEach { speed ->
-                        OptionRow(
-                            selected = settings.queueSpeed == speed,
-                            title = speed.label,
-                            detail = speed.detail,
-                        ) { onSettings(settings.copy(queueSpeed = speed)) }
-                    }
+                    SpeedPicker(settings.queueSpeed) { onSettings(settings.copy(queueSpeed = it)) }
                 }
             }
 
@@ -167,6 +161,30 @@ private fun QueueCard(item: QueueItem, onOpen: (String) -> Unit) {
                 val loc = item.location
                 if (item.state == QueueState.Done && loc != null) {
                     Button(onClick = { onOpen(loc) }) { Text("Open") }
+                }
+            }
+        }
+    }
+}
+
+/** The queue speed as a one-line selector, so the choices stay out of the way until they are needed. */
+@Composable
+fun SpeedPicker(current: QueueSpeed, onPick: (QueueSpeed) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Speed", fontWeight = FontWeight.SemiBold)
+            Text(current.detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        }
+        Box {
+            OutlinedButton(onClick = { open = true }) { Text(current.label) }
+            androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                QueueSpeed.values().forEach { speed ->
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text(speed.label) },
+                        onClick = { onPick(speed); open = false },
+                    )
                 }
             }
         }

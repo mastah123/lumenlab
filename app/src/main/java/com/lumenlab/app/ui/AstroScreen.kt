@@ -106,6 +106,8 @@ import com.lumenlab.app.camera.LiveReading
 import com.lumenlab.app.camera.ManualSettings
 import com.lumenlab.app.camera.Originals
 import com.lumenlab.app.camera.OriginalsPolicy
+import com.lumenlab.app.camera.ProcessQueue
+import com.lumenlab.app.camera.QueueResult
 import com.lumenlab.app.camera.StarExposure
 import com.lumenlab.app.camera.exposureFraction
 import com.lumenlab.app.camera.focusSharpness
@@ -388,14 +390,19 @@ private fun AstroContent(
     }
 
     // Star trails: many frames at the longest exposure, brightest pixels kept.
-    fun enterTrails() {
-        if (limits.manualAvailable) manual = true
+    fun trailsManualDefaults() {
         exposureFrac = 1f
         isoFrac = limits.isoFraction(800)
         focusFrac = 0f
         autoFocus = false
         active = Control.Every
         panelOpen = true
+    }
+    // TRAILS opens in Auto like PHOTO. Manual brings the long exposure presets.
+    fun enterTrails() {
+        manual = false
+        panelOpen = false
+        controller.clearFocus()
     }
     LaunchedEffect(mode) {
         when (mode) {
@@ -490,10 +497,14 @@ private fun AstroContent(
                 val minimal = total > 1 && used.manual
                 val savedFrames = mutableListOf<FrameRef>()
                 val batchFrames = mutableListOf<FrameRef>()
-                val batchImages = mutableListOf<FrameRef>()
-                val batchWeights = mutableListOf<Int>()
+                // Finished batches. The queue may fill this in while capturing goes on, so it is shared and kept in order by number.
+                class BatchDone(val no: Int, val ref: FrameRef, val weight: Int)
+                val doneBatches = java.util.Collections.synchronizedList(mutableListOf<BatchDone>())
+                val failedBatches = java.util.concurrent.atomic.AtomicInteger(0)
                 var batchNo = 0
-                var batchFailed = 0
+                // Big stacks (20 frames or more) go to the queue, so shooting can go on while they are stacked.
+                val bigStack = total > 1 && batch >= 0 && (if (batch > 0) batch >= 20 else total >= 20)
+                var queuedAny = false
                 var deleted = 0
                 var failures = 0
                 var stopReason: String? = null
@@ -522,6 +533,39 @@ private fun AstroContent(
                         "${session}_B%02d".format(Locale.US, batchNo), refs, used.exposureNs, used.iso, used.manual,
                     )
                     val batchCount = max(1, (total + batch - 1) / max(1, batch))
+                    val no = batchNo
+                    if (bigStack && ProcessQueue.hasRoom()) {
+                        val id = ProcessQueue.enqueue(context, "Stack batch $no of $batchCount") { p ->
+                            val r = try {
+                                withContext(ProcessQueue.dispatcher) {
+                                    Stacker.stack(context, info, method, false, folder = "Lumenlab/STACKED/BATCHES", previews = false, rotate = app.rotateAlign, flat = flat) { _, f ->
+                                        p.progress = f
+                                        p.label = "Stacking ${refs.size} frames"
+                                    }
+                                }
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Throwable) {
+                                CrashLog.record(context, e)
+                                null
+                            }
+                            val loc = r?.savedLocation
+                            val nm = r?.savedName
+                            if (r != null && r.verified && loc != null && nm != null) {
+                                doneBatches.add(BatchDone(no, FrameRef(nm, loc, no), r.used))
+                                if (deleteOriginals) Originals.delete(context, r.usedRefs)
+                                QueueResult(loc, "Batch $no stacked ✓")
+                            } else {
+                                failedBatches.incrementAndGet()
+                                QueueResult(null, "Batch $no could not be stacked. The frames were kept.")
+                            }
+                        }
+                        if (id >= 0) {
+                            queuedAny = true
+                            phase = ""
+                            return
+                        }
+                    }
                     val r = try {
                         Stacker.stack(context, info, method, false, folder = "Lumenlab/STACKED/BATCHES", previews = false, rotate = app.rotateAlign, flat = flat) { _, f ->
                             stackFraction = (batchNo - 1 + f) / (batchCount + 1f)
@@ -536,11 +580,10 @@ private fun AstroContent(
                     val location = r?.savedLocation
                     val name = r?.savedName
                     if (r != null && r.verified && location != null && name != null) {
-                        batchImages += FrameRef(name, location, batchNo)
-                        batchWeights += r.used
+                        doneBatches.add(BatchDone(no, FrameRef(name, location, no), r.used))
                         if (deleteOriginals) deleted += Originals.delete(context, r.usedRefs)
                     } else {
-                        batchFailed++
+                        failedBatches.incrementAndGet()
                     }
                     phase = ""
                 }
@@ -605,25 +648,78 @@ private fun AstroContent(
                 }
                 drain()
                 var finalResult: StackResult? = null
+                var queuedFinal = false
                 if (batch >= 0 && savedFrames.isNotEmpty() && session != null) {
                     try {
                         if (batch == 0) {
-                            phase = "Stacking ${savedFrames.size} frames…"
-                            val info = SessionInfo(session, savedFrames.toList(), used.exposureNs, used.iso, used.manual)
-                            tracker.begin()
-                            finalResult = Stacker.stack(context, info, method, false, bin = true, rotate = app.rotateAlign, flat = flat) { label, f ->
-                                stackFraction = f
-                                phase = formatProgress(label, f, tracker.etaSeconds(f))
+                            val frames = savedFrames.toList()
+                            val info = SessionInfo(session, frames, used.exposureNs, used.iso, used.manual)
+                            val id = if (bigStack && ProcessQueue.hasRoom()) ProcessQueue.enqueue(context, "Stack ${frames.size} frames") { p ->
+                                val r = try {
+                                    withContext(ProcessQueue.dispatcher) {
+                                        Stacker.stack(context, info, method, false, bin = true, rotate = app.rotateAlign, flat = flat) { label, f ->
+                                            p.progress = f
+                                            p.label = label
+                                        }
+                                    }
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Throwable) {
+                                    CrashLog.record(context, e)
+                                    null
+                                }
+                                if (r != null && r.verified && r.savedLocation != null) {
+                                    if (deleteOriginals) Originals.delete(context, r.usedRefs)
+                                    QueueResult(r.savedLocation, "Stack saved ✓ · ${r.used} frames")
+                                } else QueueResult(null, "The stack could not be made. The frames were kept.")
+                            } else -1L
+                            if (id >= 0) queuedFinal = true else {
+                                phase = "Stacking ${savedFrames.size} frames…"
+                                tracker.begin()
+                                finalResult = Stacker.stack(context, info, method, false, bin = true, rotate = app.rotateAlign, flat = flat) { label, f ->
+                                    stackFraction = f
+                                    phase = formatProgress(label, f, tracker.etaSeconds(f))
+                                }
                             }
                         } else {
                             stackBatch()
-                            if (batchImages.isNotEmpty()) {
-                                phase = "Combining ${batchImages.size} batches…"
-                                val info = SessionInfo(session, batchImages.toList(), used.exposureNs, used.iso, used.manual)
+                            if (queuedAny) {
+                                // The last batch and the combining step wait in the queue behind the batches already there.
+                                val id = ProcessQueue.enqueue(context, "Combine stacked batches") { p ->
+                                    val done = synchronized(doneBatches) { doneBatches.sortedBy { it.no } }
+                                    if (done.isEmpty()) {
+                                        QueueResult(null, "No batch could be stacked. The frames were kept.")
+                                    } else {
+                                        val info = SessionInfo(session, done.map { it.ref }, used.exposureNs, used.iso, used.manual)
+                                        val r = try {
+                                            withContext(ProcessQueue.dispatcher) {
+                                                Stacker.stack(context, info, method, false, weights = done.map { it.weight }, bin = true, rotate = app.rotateAlign) { label, f ->
+                                                    p.progress = f
+                                                    p.label = label
+                                                }
+                                            }
+                                        } catch (e: CancellationException) {
+                                            throw e
+                                        } catch (e: Throwable) {
+                                            CrashLog.record(context, e)
+                                            null
+                                        }
+                                        if (r != null && r.verified && r.savedLocation != null) {
+                                            if (deleteOriginals) Originals.delete(context, r.usedRefs)
+                                            QueueResult(r.savedLocation, "Stack saved ✓ · ${r.used} frames")
+                                        } else QueueResult(null, "The batches could not be combined. They were kept.")
+                                    }
+                                }
+                                queuedFinal = id >= 0
+                            }
+                            if (!queuedFinal && doneBatches.isNotEmpty()) {
+                                val done = doneBatches.sortedBy { it.no }
+                                phase = "Combining ${done.size} batches…"
+                                val info = SessionInfo(session, done.map { it.ref }, used.exposureNs, used.iso, used.manual)
                                 tracker.begin()
-                                val batchCount = batchImages.size + batchFailed
+                                val batchCount = done.size + failedBatches.get()
                                 finalResult = Stacker.stack(
-                                    context, info, method, false, weights = batchWeights.toList(), bin = true, rotate = app.rotateAlign,
+                                    context, info, method, false, weights = done.map { it.weight }, bin = true, rotate = app.rotateAlign,
                                 ) { label, f ->
                                     stackFraction = (batchCount + f) / (batchCount + 1f)
                                     phase = formatProgress(label, f, tracker.etaSeconds(f))
@@ -649,16 +745,16 @@ private fun AstroContent(
                 val problems = buildString {
                     stopReason?.let { append(it).append(' ') }
                     if (total == 1 && savedFrames.isEmpty()) append("Capture failed. Try again. ")
-                    else if (batch >= 0 && !(result != null && result.verified)) {
+                    else if (batch >= 0 && !queuedFinal && !(result != null && result.verified)) {
                         append("Stacking did not finish, so the originals were kept. ")
                     }
-                    if (batchFailed > 0) append("$batchFailed ${if (batchFailed == 1) "batch" else "batches"} could not be stacked. Their frames were kept.")
+                    if (!queuedAny && failedBatches.get() > 0) append("${failedBatches.get()} ${if (failedBatches.get() == 1) "batch" else "batches"} could not be stacked. Their frames were kept.")
                 }.trim()
-                status = problems.ifEmpty { null }
+                status = problems.ifEmpty { if (queuedAny || queuedFinal) "Stacking continues in the queue ✓ · you can shoot again" else null }
                 Notifier.finished(
                     context, app.notifyDone, startedAt, "Session finished",
                     "${savedFrames.size} frame${if (savedFrames.size == 1) "" else "s"} captured" +
-                        if (result != null && result.verified) ", stack saved." else ".",
+                        if (result != null && result.verified) ", stack saved." else if (queuedAny || queuedFinal) ", stacking is in the queue." else ".",
                 )
                 if (batch >= 0 && result != null && result.verified) {
                     stackDone = true
@@ -1028,13 +1124,22 @@ private fun AstroContent(
                         }
                     }
                     Box(
-                        Modifier.align(Alignment.Center).aspectRatio(config.aspect)
+                        Modifier.fillMaxSize()
                             .onSizeChanged { viewSize = it }
-                            .pointerInput(ms.manual, busy) {
+                            .pointerInput(config.aspect, busy) {
                                 detectTapGestures { at ->
-                                    if (!ms.manual && !busy && viewSize.width > 0 && viewSize.height > 0) {
-                                        tapPoint = at
-                                        controller.focusAt(at.x / viewSize.width, at.y / viewSize.height)
+                                    // The picture sits centred in this area. Only taps on the picture count.
+                                    val boxW = viewSize.width.toFloat()
+                                    val boxH = viewSize.height.toFloat()
+                                    if (boxW > 0f && boxH > 0f && !busy && !latestManual.manual) {
+                                        val pw = minOf(boxW, boxH * config.aspect)
+                                        val ph = pw / config.aspect
+                                        val u = (at.x - (boxW - pw) / 2f) / pw
+                                        val v = (at.y - (boxH - ph) / 2f) / ph
+                                        if (u in 0f..1f && v in 0f..1f) {
+                                            tapPoint = at
+                                            controller.focusAt(u, v)
+                                        }
                                     }
                                 }
                             },
@@ -1240,6 +1345,7 @@ private fun AstroContent(
                 Modifier.width(80.dp),
             ) {
                 manual = !manual
+                if (manual && mode == Mode.Trails) trailsManualDefaults()
                 if (manual && mode == Mode.Normal) {
                     // Starts like a pro camera: a short exposure, a low ISO and focus that follows the subject.
                     exposureFrac = limits.exposureFraction(16_666_667L)

@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.60.0] - 2026-12-04
+### Added
+- STACK: a stack of 20 or more frames per batch, or "After" with 20 or more frames, is handed to the queue. You can shoot again right away, the batches are stacked in the queue, and a last queued step combines them into one photo.
+- HDR: a Grain chip (Off, Low, Medium, High, default Medium) smooths the grain out of the blended photo and keeps edges sharp.
+### Changed
+- The ASTRO mode is now called STACK, since it works well in any light.
+- TRAILS opens in Auto like PHOTO. Switching CONTROLS to Manual brings the long exposure presets.
+- The tile left of the shutter opens the newest photo in the phone's gallery, like a finished queue shot.
+- Queue speed is a one-line selector in Queue and Settings.
+### Fixed
+- Tap to focus in PHOTO: the tap area now covers the whole preview and is matched to the picture.
+### Reverted
+- HDR is back to one photo per brightness. The several-photos-per-level version of 0.59.0 failed.
+
 ## [0.59.0] - 2026-12-04
 ### Changed
 - HDR now stacks like ASTRO. It takes several photos at each brightness (Per level: 1, 3, 5 or 8, default 5), lines them up and averages them to remove the grain, then blends the levels. The Photos chip is now Levels.

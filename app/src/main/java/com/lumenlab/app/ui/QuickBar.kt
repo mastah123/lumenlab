@@ -211,7 +211,7 @@ internal fun BarIcon(
 val LocalOpenGallery = staticCompositionLocalOf<() -> Unit> { {} }
 
 /**
- * The newest saved photo as a small tile, shown left of the shutter. Tapping it opens the gallery. [refreshKey] is
+ * The newest saved photo as a small tile, shown left of the shutter. Tapping it shows the photo in the phone's gallery, like a finished queue shot. [refreshKey] is
  * anything that changes after a photo has been saved (the mode's phase, say), which reloads the tile.
  */
 @Composable
@@ -220,13 +220,17 @@ fun GalleryButton(refreshKey: Any? = null) {
     val context = LocalContext.current
     val open = LocalOpenGallery.current
     var thumb by remember { mutableStateOf<Bitmap?>(null) }
+    var uri by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(refreshKey) {
-        val latest = withContext(Dispatchers.IO) { RecentCapture.latest(context)?.thumb }
-        if (latest != null) thumb = latest
+        val latest = withContext(Dispatchers.IO) { RecentCapture.latest(context) }
+        if (latest != null) {
+            thumb = latest.thumb
+            uri = latest.uri
+        }
     }
     val shape = RoundedCornerShape(10.dp)
     Box(
-        modifier = Modifier.size(56.dp).clip(shape).border(1.dp, colors.outline, shape).clickable(onClick = open),
+        modifier = Modifier.size(56.dp).clip(shape).border(1.dp, colors.outline, shape).clickable { uri?.let { RecentCapture.open(context, it) } ?: open() },
         contentAlignment = Alignment.Center,
     ) {
         val t = thumb

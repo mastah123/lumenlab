@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 /** The camera's modes, shown as tabs like a phone camera. MORE holds the tools instead of a camera. */
 enum class Mode(val label: String) {
     Normal("PHOTO"),
-    Astro("ASTRO"),
+    Astro("STACK"),
     Trails("TRAILS"),
     DoubleExp("DOUBLE"),
     Pano("PANO"),

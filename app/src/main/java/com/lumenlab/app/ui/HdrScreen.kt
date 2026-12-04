@@ -76,6 +76,7 @@ import com.lumenlab.app.camera.RecentCapture
 import com.lumenlab.app.camera.Bracket
 import com.lumenlab.app.camera.FocusStack
 import com.lumenlab.app.camera.Par
+import com.lumenlab.app.camera.HdrDenoise
 import com.lumenlab.app.camera.HdrFuser
 import com.lumenlab.app.camera.LiveReading
 import com.lumenlab.app.camera.SuperRes
@@ -97,17 +98,17 @@ private enum class HdrPhase { Ready, Capturing, Merging, Done }
 
 private val COUNT_CHOICES = listOf(3, 5)
 
-/** Photos taken at each brightness. They are lined up and averaged first, which removes the grain. */
-private val FRAME_CHOICES = listOf(1, 3, 5, 8)
-
 private class HdrStep(val label: String, val ev: Float)
 
 /** The middle photo's brightness against the camera's own metering, in stops. */
 private val HDR_BIAS = listOf(-1, 0, 1)
 
+/** How strongly grain is smoothed out of the blended photo. */
+private val HDR_GRAIN = listOf("Off", "Low", "Medium", "High")
+
 private val HDR_STEPS = listOf(HdrStep("Mild", 1f), HdrStep("Normal", 1.5f), HdrStep("Strong", 2f))
 
-/** HDR: several photos are taken at each exposure level and stacked like ASTRO, then the levels are blended, so shadows and highlights keep detail without grain. */
+/** HDR: photos at different exposures are taken and blended, so both shadows and highlights keep detail. */
 @Composable
 fun HdrScreen(
     limits: ControlLimits?,
@@ -160,8 +161,7 @@ private fun HdrContent(
     var wanted by rememberSaveable { mutableStateOf(3) }
     var stepIndex by rememberSaveable { mutableStateOf(1) }
     var biasIndex by rememberSaveable { mutableStateOf(1) }
-    var frames by rememberSaveable { mutableStateOf(5) }
-    val total = wanted * frames
+    var grainIndex by rememberSaveable { mutableStateOf(2) }
     val canHdr = limits.manualAvailable
     var phase by remember { mutableStateOf(HdrPhase.Ready) }
     var taken by remember { mutableStateOf(0) }
@@ -239,105 +239,98 @@ private fun HdrContent(
                     val s = ManualSettings(manual = true, exposureNs = shot.exposureNs, iso = shot.iso, focusDiopters = 0f, autoFocus = true, lock = true)
                     controller.update(s)
                     controller.awaitSettled(s)
-                    for (k in 0 until frames) {
-                        val outcome = controller.capture(s, cfg.sensorOrientation, false)
-                        if (outcome != null) {
-                            jpegs.add(outcome.jpeg)
-                            taken = jpegs.size
-                        }
+                    val outcome = controller.capture(s, cfg.sensorOrientation, false)
+                    if (outcome != null) {
+                        jpegs.add(outcome.jpeg)
+                        taken = jpegs.size
                     }
                 }
             } finally {
                 controller.update(auto)
             }
-            if (jpegs.size < total) {
+            if (jpegs.size < wanted) {
                 message = "Not every photo was taken. Keep the phone still and try again."
                 phase = HdrPhase.Ready
                 return@launch
             }
 
+            val grainLevel = HdrDenoise.LEVELS[grainIndex]
             val queued = ProcessQueue.enqueue(context, "HDR") { p ->
                 val saved = try {
                     withContext(ProcessQueue.dispatcher) {
-                        class Loaded(val px: IntArray, val luma: FloatArray, val w: Int, val h: Int)
-                        // The next photo is opened on another core while this one is lined up.
-                        fun load(i: Int): java.util.concurrent.Future<Loaded?>? =
-                            if (i >= jpegs.size) null else Par.submit {
-                                val bmp = DoubleExposure.decodeUpright(jpegs[i], cfg.sensorOrientation, 2000)
-                                if (bmp == null) null else {
-                                    val bw = bmp.width
-                                    val bh = bmp.height
-                                    val pixels = IntArray(bw * bh)
-                                    bmp.getPixels(pixels, 0, bw, 0, 0, bw, bh)
-                                    bmp.recycle()
-                                    Loaded(pixels, SuperRes.luma(pixels), bw, bh)
-                                }
-                            }
-                        var w = 0
-                        var h = 0
-                        var used = 0
-                        val levelImages = ArrayList<IntArray>()
-                        var next = load(0)
-                        // Step 1: every brightness level is stacked on its own, the way ASTRO does it, so its grain averages out.
-                        for (level in 0 until wanted) {
-                            var acc: NightMerge.Accumulator? = null
-                            var levelRef: FloatArray? = null
-                            for (k in 0 until frames) {
-                                val i = level * frames + k
-                                val current = next
-                                next = load(i + 1)
-                                val loaded = current?.get() ?: continue
-                                if (w == 0) { w = loaded.w; h = loaded.h }
-                                if (loaded.w != w || loaded.h != h) continue
-                                val a = acc
-                                if (a == null) {
-                                    acc = NightMerge.Accumulator(w, h).also { it.setReference(loaded.px) }
-                                    levelRef = loaded.luma
-                                    used++
-                                } else {
-                                    val shift = SuperRes.estimateShift(levelRef!!, loaded.luma, w, h)
-                                    if (SuperRes.usable(shift, w)) {
-                                        a.add(FocusStack.warp(loaded.px, w, h, shift.dx, shift.dy))
-                                        used++
-                                    }
-                                }
-                                p.label = "Stacking level ${level + 1} of $wanted · photo ${k + 1} of $frames"
-                                p.progress = 0.6f * (i + 1) / jpegs.size
-                            }
-                            acc?.let { levelImages.add(it.result()) } ?: levelImages.add(IntArray(0))
-                        }
-                        if (w == 0) return@withContext null
-                        // Step 2: the stacked levels are lined up with the middle one and blended.
-                        val refIndex = wanted / 2
-                        if (levelImages[refIndex].isEmpty()) return@withContext null
-                        val refPx = levelImages[refIndex]
+                        val refIndex = jpegs.size / 2
+                        val refBmp = DoubleExposure.decodeUpright(jpegs[refIndex], cfg.sensorOrientation, 2000)
+                            ?: return@withContext null
+                        val w = refBmp.width
+                        val h = refBmp.height
+                        val refPx = IntArray(w * h)
+                        refBmp.getPixels(refPx, 0, w, 0, 0, w, h)
+                        refBmp.recycle()
                         val refLuma = HdrFuser.normalise(SuperRes.luma(refPx))
                         val fuser = HdrFuser(w, h)
-                        val aligned = ArrayList<IntArray>()
-                        for (level in 0 until wanted) {
-                            val img = levelImages[level]
-                            if (img.isEmpty()) continue
+                        // Pass 1: find how each photo moved and how good each pixel is. Only the JPEG bytes stay in memory.
+                        val shifts = arrayOfNulls<SuperRes.Shift>(jpegs.size)
+                        val indices = IntArray(jpegs.size) { -1 }
+                        class Loaded(val px: IntArray, val luma: FloatArray)
+                        // The next photo is opened on another core while this one is lined up.
+                        fun load(i: Int): java.util.concurrent.Future<Loaded?>? =
+                            if (i >= jpegs.size || i == refIndex) null else Par.submit {
+                                val bmp = DoubleExposure.decodeUpright(jpegs[i], cfg.sensorOrientation, 2000)
+                                if (bmp == null || bmp.width != w || bmp.height != h) {
+                                    bmp?.recycle()
+                                    null
+                                } else {
+                                    val pixels = IntArray(w * h)
+                                    bmp.getPixels(pixels, 0, w, 0, 0, w, h)
+                                    bmp.recycle()
+                                    Loaded(pixels, HdrFuser.normalise(SuperRes.luma(pixels)))
+                                }
+                            }
+                        var next = load(0)
+                        for (i in jpegs.indices) {
+                            val current = next
+                            next = load(i + 1)
                             var px: IntArray? = null
-                            if (level == refIndex) px = img else {
-                                val shift = SuperRes.estimateShift(refLuma, HdrFuser.normalise(SuperRes.luma(img)), w, h)
-                                // The levels differ in brightness, so only the movement is checked.
-                                if (SuperRes.usable(shift, w, maxError = 60f)) px = FocusStack.warp(img, w, h, shift.dx, shift.dy)
+                            var shift = SuperRes.Shift(0f, 0f, 0f)
+                            if (i == refIndex) {
+                                px = refPx
+                            } else {
+                                val loaded = current?.get()
+                                if (loaded != null) {
+                                    shift = SuperRes.estimateShift(refLuma, loaded.luma, w, h)
+                                    // The photos differ in brightness, so only the movement is checked.
+                                    if (SuperRes.usable(shift, w, maxError = 60f)) {
+                                        px = FocusStack.warp(loaded.px, w, h, shift.dx, shift.dy)
+                                    }
+                                }
                             }
                             if (px != null) {
-                                fuser.addWeights(px)
-                                aligned.add(px)
+                                shifts[i] = shift
+                                indices[i] = fuser.addWeights(px)
                             }
-                            levelImages[level] = IntArray(0)
-                            p.label = "Judging level ${level + 1} of $wanted"
-                            p.progress = 0.6f + 0.15f * (level + 1) / wanted
+                            p.label = "Judging photo ${i + 1} of ${jpegs.size}"
+                            p.progress = 0.4f * (i + 1) / jpegs.size
                         }
-                        if (aligned.size < 2) return@withContext null
-                        for ((n, px) in aligned.withIndex()) {
-                            fuser.accumulate(n, px)
-                            p.label = "Blending level ${n + 1} of ${aligned.size}"
-                            p.progress = 0.75f + 0.2f * (n + 1) / aligned.size
+                        val used = indices.count { it >= 0 }
+                        if (used < 2) return@withContext null
+                        // Pass 2: blend.
+                        for (i in jpegs.indices) {
+                            if (indices[i] < 0) continue
+                            val px: IntArray = if (i == refIndex) refPx else {
+                                val bmp = DoubleExposure.decodeUpright(jpegs[i], cfg.sensorOrientation, 2000) ?: continue
+                                val p = IntArray(w * h)
+                                bmp.getPixels(p, 0, w, 0, 0, w, h)
+                                bmp.recycle()
+                                val sh = shifts[i]!!
+                                FocusStack.warp(p, w, h, sh.dx, sh.dy)
+                            }
+                            fuser.accumulate(indices[i], px)
+                            p.label = "Blending photo ${i + 1} of ${jpegs.size}"
+                            p.progress = 0.4f + 0.55f * (i + 1) / jpegs.size
                         }
                         val merged = fuser.result()
+                        p.label = "Removing grain"
+                        HdrDenoise.apply(merged, w, h, grainLevel)
                         p.label = "Saving"
                         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
                         bitmap.setPixels(merged, 0, w, 0, 0, w, h)
@@ -347,8 +340,7 @@ private fun HdrContent(
                         val preview = Bitmap.createScaledBitmap(bitmap, 720, (720f * bitmap.height / bitmap.width).roundToInt(), true)
                         bitmap.recycle()
                         val skippedText = if (used < jpegs.size) " · ${jpegs.size - used} skipped" else ""
-                        val levelText = "${aligned.size} levels"
-                        Triple(location, preview, "$used photos stacked into $levelText$skippedText · $w × $h")
+                        Triple(location, preview, "$used photos blended$skippedText · $w × $h")
                     }
                 } catch (e: CancellationException) {
                     throw e
@@ -374,9 +366,9 @@ private fun HdrContent(
     }
 
     val hint: String = when (phase) {
-                        HdrPhase.Ready -> if (canHdr) "Put the phone on a support. Photos are taken darker and brighter, several at each level. Each level is stacked to remove grain, then the levels are blended"
+                        HdrPhase.Ready -> if (canHdr) "Put the phone on a support. Photos are taken darker and brighter, then blended so shadows and highlights keep detail"
                         else "This camera cannot set exposure by hand, so HDR is not available"
-                        HdrPhase.Capturing -> "Keep still. Photo ${minOf(taken + 1, total)} of $total"
+                        HdrPhase.Capturing -> "Keep still. Photo ${minOf(taken + 1, wanted)} of $wanted"
                         HdrPhase.Merging -> "Blending the photos"
                         HdrPhase.Done -> "Done"
                     }
@@ -444,8 +436,8 @@ private fun HdrContent(
                                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                                     .background(Color.Black.copy(alpha = 0.6f)).padding(12.dp),
                             ) {
-                                Text("Photos $taken of $total", color = colors.onBackground, style = MaterialTheme.typography.bodyMedium)
-                                LinearProgressIndicator(progress = taken.toFloat() / total, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+                                Text("Photos $taken of $wanted", color = colors.onBackground, style = MaterialTheme.typography.bodyMedium)
+                                LinearProgressIndicator(progress = taken.toFloat() / wanted, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
                             }
                         }
                     }
@@ -454,9 +446,9 @@ private fun HdrContent(
                     FloatingInfo(listOf(hint, note), previewError != null)
                     if (phase == HdrPhase.Ready) {
                         OptionStrip(listOf(
-                            StripOption("Levels", COUNT_CHOICES.map { "$it" }, COUNT_CHOICES.indexOf(wanted).coerceAtLeast(0), onPick = { wanted = COUNT_CHOICES[it] }),
-                            StripOption("Per level", FRAME_CHOICES.map { "$it" }, FRAME_CHOICES.indexOf(frames).coerceAtLeast(0), onPick = { frames = FRAME_CHOICES[it] }),
+                            StripOption("Photos", COUNT_CHOICES.map { "$it" }, COUNT_CHOICES.indexOf(wanted).coerceAtLeast(0), onPick = { wanted = COUNT_CHOICES[it] }),
                             StripOption("Strength", HDR_STEPS.map { s -> s.label }, stepIndex, onPick = { stepIndex = it }),
+                            StripOption("Grain", HDR_GRAIN, grainIndex, onPick = { grainIndex = it }),
                             StripOption("Brightness", HDR_BIAS.map { if (it == 0) "Auto" else if (it > 0) "+$it EV" else "$it EV" }, biasIndex, onPick = { biasIndex = it }),
                         ))
                     }
