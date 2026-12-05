@@ -460,6 +460,7 @@ private fun SuperContent(
 
 @Composable
 private fun SuperShutter(enabled: Boolean, capturing: Boolean, onClick: () -> Unit) {
+    ShutterKeyHandler(enabled, onClick)
     val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier

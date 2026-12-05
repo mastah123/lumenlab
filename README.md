@@ -28,6 +28,7 @@ Requires Android 9 (API 28) or newer. Use the file without `unsigned` or `debug`
 - **Stacking that follows the sky.** Star alignment that follows the sky's rotation, hot pixel and satellite removal, and phone temperature protection.
 - **Background queue.** Merging runs in the background with a notification, so the preview stays on and you can keep shooting.
 - **One layout everywhere.** A 3:4 preview, details at the top left that you can hide, one chip per setting along the bottom, and a quick bar for flash, timer and grid.
+- **Bluetooth shutter.** Volume keys and Bluetooth remotes trigger the shutter in every camera mode.
 - **Remembers your options.** Each mode keeps its settings between launches.
 - **Plans the night.** Moon phase, rise and set times, dark hours and Milky Way visibility worked out on the phone, plus a session planner.
 - **Your gallery.** Photos are saved to `Pictures/Lumenlab` and open in the phone's own gallery. Dark interface with a red night mode.
@@ -68,8 +69,8 @@ APKs are written to `app/build/outputs/apk/`.
 - `.github/workflows/release.yml` publishes a GitHub release with the APKs attached when you push a tag that starts with `v`:
 
   ```bash
-  git tag v0.63.1
-  git push origin v0.63.1
+  git tag v0.64.0
+  git push origin v0.64.0
   ```
 
 - Release APKs are signed when these repository secrets exist: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. `bash scripts/create-keystore.sh` makes a keystore and prints the Base64 value. Without them the release APK is unsigned. Never commit the keystore.
@@ -89,4 +90,4 @@ scripts/              Keystore helper
 ## Testing and changes
 
 - [docs/TESTING.md](docs/TESTING.md): what the unit tests cover and the manual checklist.
-- [CHANGELOG.md](CHANGELOG.md): what changed in each release. Current version 0.63.1.
+- [CHANGELOG.md](CHANGELOG.md): what changed in each release. Current version 0.64.0.

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.64.0] - 2026-12-05
+### Added
+- Bluetooth remotes and the volume keys work as the shutter on every camera screen. Volume up, volume down, the camera key and Enter act like the shutter button, and they stop a running shot. A switch in Settings, Shutter keys, turns this off.
+
 ## [0.63.1] - 2026-12-05
 ### Added
 - A release workflow: pushing a tag that starts with `v` publishes a GitHub release with the APKs attached.

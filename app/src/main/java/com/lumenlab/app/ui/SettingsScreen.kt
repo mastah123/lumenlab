@@ -141,6 +141,13 @@ fun SettingsScreen(
                 }
             }
 
+            SectionTitle("Shutter keys", Icons.Filled.Notifications)
+            SettingsCard {
+                SwitchRow("Volume keys and Bluetooth remote",
+                    "The volume keys, the camera key and Enter of a Bluetooth remote work as the shutter on the camera screens",
+                    settings.shutterKeys) { on -> onSettings(settings.copy(shutterKeys = on)) }
+            }
+
             SectionTitle("Queue speed", Icons.Filled.DeviceThermostat)
             SettingsCard {
                 Text(

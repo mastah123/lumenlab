@@ -475,6 +475,7 @@ private fun FocusContent(
 
 @Composable
 private fun FocusShutter(enabled: Boolean, capturing: Boolean, onClick: () -> Unit) {
+    ShutterKeyHandler(enabled, onClick)
     val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier

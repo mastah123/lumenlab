@@ -105,6 +105,8 @@ Not covered by automated tests: Camera2 capture, stacking and double exposure im
 - [ ] Every mode with details: the arrow above them hides and shows them, and it stays that way in other modes and after reopening
 - [ ] SUPER Mode chip: Auto and Manual; Manual shows Shutter and ISO chips and the preview follows them; photos use them
 - [ ] Queue: after tapping Open on a finished shot, that entry leaves the list and its notification is gone
+- [ ] Bluetooth remote or volume keys as shutter: in PHOTO, STACK, TRAILS, PAINT, SUPER, DOUBLE, FOCUS, LAPSE and RAW, volume up, volume down and the remote's button start the shot (and stop one that is running), and the phone volume does not change
+- [ ] Settings, Shutter keys switch off: the volume keys change the volume again on the camera screens; in Queue and Settings the keys always behave as usual
 - [ ] Mode tabs scroll sideways and the selected tab stays in view after switching mode
 - [ ] MORE: Stacking Studio, Camera info and Settings tiles; no temperature chip or gear at the top, no Phone check card
 - [ ] Settings: night mode (red), temperature protection, storage options

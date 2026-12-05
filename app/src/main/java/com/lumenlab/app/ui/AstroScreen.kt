@@ -1457,6 +1457,7 @@ internal fun StripChip(
 
 @Composable
 private fun Shutter(enabled: Boolean, label: String, progress: Float?, onClick: () -> Unit) {
+    ShutterKeyHandler(enabled, onClick)
     val colors = MaterialTheme.colorScheme
     Box(modifier = Modifier.size(88.dp), contentAlignment = Alignment.Center) {
         if (progress != null) {

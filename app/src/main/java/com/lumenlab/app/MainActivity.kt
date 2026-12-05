@@ -32,6 +32,7 @@ import com.lumenlab.app.camera.appVersion
 import com.lumenlab.app.camera.buildProfile
 import com.lumenlab.app.camera.controlLimits
 import com.lumenlab.app.camera.deviceName
+import com.lumenlab.app.ui.ShutterKeys
 import com.lumenlab.app.ui.AstroScreen
 import com.lumenlab.app.ui.AstroTheme
 import com.lumenlab.app.ui.DoubleExposureScreen
@@ -66,6 +67,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent { LumenlabApp() }
     }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean =
+        ShutterKeys.handle(event) || super.dispatchKeyEvent(event)
 
     override fun onStart() {
         super.onStart()
@@ -115,6 +119,7 @@ private fun LumenlabApp() {
         ProcessQueue.speed = settings.queueSpeed
         ProcessQueue.notifyDone = settings.notifyDone
         ProcessQueue.tempPreset = settings.tempPreset
+        ShutterKeys.enabled = settings.shutterKeys
     }
     // The first time something is queued, ask to show its progress in a notification. Android 13 and later hide it otherwise.
     val queued by ProcessQueue.items.collectAsState()

@@ -42,6 +42,7 @@ data class AppSettings(
     val askOriginals: Boolean = false,
     val rotateAlign: Boolean = true,
     val notifyDone: Boolean = false,
+    val shutterKeys: Boolean = true,
     val grid: Int = 0,
     val trailFrames: Int = 3,
     val trailInterval: Int = 10,
@@ -79,6 +80,7 @@ object SettingsStore {
             askOriginals = if (p.contains("ask_originals")) p.getBoolean("ask_originals", false) else legacy == "Ask",
             rotateAlign = p.getBoolean("rotate_align", d.rotateAlign),
             notifyDone = p.getBoolean("notify_done", d.notifyDone),
+            shutterKeys = p.getBoolean("shutter_keys", d.shutterKeys),
             grid = p.getInt("grid", d.grid),
             trailFrames = p.getInt("trail_frames", d.trailFrames),
             trailInterval = p.getInt("trail_interval", d.trailInterval),
@@ -100,6 +102,7 @@ object SettingsStore {
             .putBoolean("ask_originals", s.askOriginals)
             .putBoolean("rotate_align", s.rotateAlign)
             .putBoolean("notify_done", s.notifyDone)
+            .putBoolean("shutter_keys", s.shutterKeys)
             .putInt("grid", s.grid)
             .putInt("trail_frames", s.trailFrames)
             .putInt("trail_interval", s.trailInterval)

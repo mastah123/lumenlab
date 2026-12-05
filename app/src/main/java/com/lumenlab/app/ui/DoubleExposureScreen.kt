@@ -528,6 +528,7 @@ private fun DoubleThumb(bitmap: Bitmap?, modifier: Modifier, onClick: () -> Unit
 
 @Composable
 private fun DoubleShutter(enabled: Boolean, onClick: () -> Unit) {
+    ShutterKeyHandler(enabled, onClick)
     val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
