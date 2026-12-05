@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.63.1] - 2026-12-05
+### Added
+- A release workflow: pushing a tag that starts with `v` publishes a GitHub release with the APKs attached.
+- A new README with a download button and install steps.
+### Changed
+- Cleanup: removed 100+ unused imports and unused parameters. No change in behaviour.
+
 ## [0.63.0] - 2026-12-05
 ### Added
 - A mode's options are remembered the next time you open the app (FOCUS, LAPSE, PAINT, RAW and SUPER).

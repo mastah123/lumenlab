@@ -5,21 +5,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.Brightness3
-import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.FilterNone
 import androidx.compose.material.icons.filled.RawOn
 import androidx.compose.material.icons.filled.Timelapse
-import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.collectAsState
 import com.lumenlab.app.camera.ProcessQueue
@@ -27,20 +21,14 @@ import com.lumenlab.app.camera.QueueState
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Queue
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,23 +42,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.lumenlab.app.camera.AppSettings
-import com.lumenlab.app.camera.CameraInfo
 import com.lumenlab.app.camera.CaptureLog
 import com.lumenlab.app.camera.DeviceProfile
-import com.lumenlab.app.camera.Thermal
-import com.lumenlab.app.camera.assessReadiness
-import com.lumenlab.app.camera.bestBackLimit
-import com.lumenlab.app.camera.describe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** The MORE tab: a grid of the other camera modes and the tools, like a phone camera's MORE page, then the phone check. */
 @Composable
 fun MoreScreen(
-    cameras: List<CameraInfo>,
     profile: DeviceProfile,
-    settings: AppSettings,
     onOpenStack: () -> Unit,
     onOpenTester: () -> Unit,
     onOpenSky: () -> Unit,
@@ -81,13 +61,10 @@ fun MoreScreen(
 ) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
-    val readiness = remember(cameras) { assessReadiness(cameras) }
-    val best = remember(profile) { profile.bestBackLimit() }
     var captures by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) {
         captures = withContext(Dispatchers.IO) { CaptureLog.sessions(context).size }
     }
-    val thermal by rememberThermal(5000L)
     val cardColors = CardDefaults.cardColors(containerColor = colors.surface)
 
     Scaffold(containerColor = colors.background) { padding ->

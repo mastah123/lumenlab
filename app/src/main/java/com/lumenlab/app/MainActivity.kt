@@ -161,9 +161,7 @@ private fun LumenlabApp() {
                 val tabs: @Composable () -> Unit = { ModeTabs(mode = mode, onMode = changeMode) }
                 when (mode) {
                     Mode.More -> MoreScreen(
-                        cameras = cameras,
                         profile = profile,
-                        settings = settings,
                         onOpenStack = { screen = Screen.Stack },
                         onOpenTester = { screen = Screen.Tester },
                         onOpenSky = { screen = Screen.Sky },

@@ -20,14 +20,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DeviceThermostat
-import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -44,7 +41,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -53,14 +49,11 @@ import com.lumenlab.app.camera.AppSettings
 import com.lumenlab.app.camera.CrashLog
 import com.lumenlab.app.camera.DeviceProfile
 import com.lumenlab.app.camera.OriginalsPolicy
-import com.lumenlab.app.camera.StackMode
-import com.lumenlab.app.camera.StackPlan
 import com.lumenlab.app.camera.TempPreset
 import com.lumenlab.app.camera.Thermal
 import com.lumenlab.app.camera.appBuild
 import com.lumenlab.app.camera.describe
 import com.lumenlab.app.camera.Notifier
-import com.lumenlab.app.camera.QueueSpeed
 import com.lumenlab.app.camera.formatExposure
 import com.lumenlab.app.camera.toJson
 
